@@ -222,7 +222,7 @@
       <div class="holo-item">
         <div class="holo-item-title">Synced browser data (Cloudflare D1)</div>
         <div class="holo-item-desc">
-          When you sign in, sync is <strong>enabled by default</strong> for bookmarks, deduplicated history, browser settings, and encrypted passwords, and you can toggle any category off anytime in <strong>Settings &rarr; Account &amp; sync</strong>. Bookmarks, history, and settings are stored <strong>in plaintext</strong> in Cloudflare D1; only saved passwords are encrypted on-device before upload.
+          Sync categories default to <strong>OFF</strong> until you explicitly choose which categories to enable after signing in or in <strong>Settings &rarr; Account &amp; sync</strong>. Bookmarks, history, and settings are stored <strong>in plaintext</strong> in Cloudflare D1; only saved passwords are encrypted on-device before upload.
         </div>
       </div>
     </div>
@@ -258,12 +258,12 @@
       <div class="holo-item">
         <div class="holo-item-title">Disabled by default</div>
         <div class="holo-item-desc">
-          Crash reporting is off unless you opt in during setup or in <strong>Settings &rarr; Privacy &amp; security</strong>. When enabled, a crash report contains only:
+          Crash reporting is off unless you opt in during setup or in <strong>Settings &rarr; Privacy &amp; security</strong>. When enabled, crash reports are sent through a rate-limited Cloudflare Worker and forwarded to a private <strong>Discord</strong> channel for debugging (nothing is stored in a database). Reports contain only:
           <ul>
             <li>App version, Android version, and device model</li>
-            <li>The Java/Android crash stack trace</li>
+            <li>The Java/Android stack trace with <strong>exception messages redacted</strong> (exception class names and stack frames only)</li>
           </ul>
-          Crash reports never include visited URLs, cookies, browsing history, account tokens, or saved passwords.
+          Crash reports never include exception detail text, visited URLs, cookies, browsing history, account tokens, or saved passwords.
         </div>
       </div>
     </div>

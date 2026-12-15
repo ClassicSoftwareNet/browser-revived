@@ -723,35 +723,50 @@ public class AccountSyncPreferencesFragment extends PreferenceFragment {
         if (res.ok) {
             Toast.makeText(act, R.string.cloud_signed_in_ok, Toast.LENGTH_SHORT).show();
             rebuildPreferences();
-            // Immediately pull cloud data, auto-unlock/wrap DEK with account password, then push envelope if new
-            final String oldTheme = com.android.browser.ThemeHelper.getThemePref(act);
-            final String oldColor = com.android.browser.ThemeHelper.getCustomColorString(act);
-            mBusy = true;
-            showProgress(R.string.cloud_progress_syncing);
-            BackgroundHandler.execute(() -> {
-                String uid = mAuth.getStore().getUserId();
-                PasswordVaultStore vault = PasswordVaultStore.getInstance(act);
-                vault.prepareForAccount(uid);
-                CloudSyncManager.SyncResult syncRes = mSync.syncNowBlocking();
-                if (accountPassword != null && !accountPassword.isEmpty()) {
-                    vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
-                    // Flush new key envelope if one was just created
-                    mSync.flushDirtyBlocking();
+            CloudSyncManager.showChooseSyncDialog(act, mSync, () -> {
+                if (!isAdded()) return;
+                rebuildPreferences();
+                final String oldTheme = com.android.browser.ThemeHelper.getThemePref(act);
+                final String oldColor = com.android.browser.ThemeHelper.getCustomColorString(act);
+                if (!mSync.isAnySyncEnabled()) {
+                    BackgroundHandler.execute(() -> {
+                        String uid = mAuth.getStore().getUserId();
+                        PasswordVaultStore vault = PasswordVaultStore.getInstance(act);
+                        vault.prepareForAccount(uid);
+                        if (accountPassword != null && !accountPassword.isEmpty()) {
+                            vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
+                        }
+                    });
+                    return;
                 }
-                act.runOnUiThread(() -> {
-                    mBusy = false;
-                    dismissProgress();
-                    if (!isAdded()) return;
-                    if (syncRes.ok) {
-                        Toast.makeText(act, R.string.cloud_sync_done, Toast.LENGTH_SHORT).show();
+                mBusy = true;
+                showProgress(R.string.cloud_progress_syncing);
+                BackgroundHandler.execute(() -> {
+                    String uid = mAuth.getStore().getUserId();
+                    PasswordVaultStore vault = PasswordVaultStore.getInstance(act);
+                    vault.prepareForAccount(uid);
+                    CloudSyncManager.SyncResult syncRes = mSync.syncNowBlocking();
+                    if (accountPassword != null && !accountPassword.isEmpty()) {
+                        vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
+                        if (mSync.isSyncPasswordsEnabled()) {
+                            mSync.flushDirtyBlocking();
+                        }
                     }
-                    String newTheme = com.android.browser.ThemeHelper.getThemePref(act);
-                    String newColor = com.android.browser.ThemeHelper.getCustomColorString(act);
-                    if (!oldTheme.equals(newTheme) || !oldColor.equals(newColor)) {
-                        act.recreate();
-                    } else {
-                        rebuildPreferences();
-                    }
+                    act.runOnUiThread(() -> {
+                        mBusy = false;
+                        dismissProgress();
+                        if (!isAdded()) return;
+                        if (syncRes.ok) {
+                            Toast.makeText(act, R.string.cloud_sync_done, Toast.LENGTH_SHORT).show();
+                        }
+                        String newTheme = com.android.browser.ThemeHelper.getThemePref(act);
+                        String newColor = com.android.browser.ThemeHelper.getCustomColorString(act);
+                        if (!oldTheme.equals(newTheme) || !oldColor.equals(newColor)) {
+                            act.recreate();
+                        } else {
+                            rebuildPreferences();
+                        }
+                    });
                 });
             });
         } else {

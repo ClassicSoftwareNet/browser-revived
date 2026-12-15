@@ -849,23 +849,40 @@ public class SetupWizardActivity extends Activity {
         if (isFinishing()) return;
         if (res.ok) {
             Toast.makeText(this, R.string.cloud_signed_in_ok, Toast.LENGTH_SHORT).show();
-            mBusy = true;
-            showProgress(R.string.cloud_progress_syncing);
-            BackgroundHandler.execute(() -> {
-                String uid = mAuth.getStore().getUserId();
-                PasswordVaultStore vault = PasswordVaultStore.getInstance(this);
-                vault.prepareForAccount(uid);
-                mSync.syncNowBlocking();
-                if (accountPassword != null && !accountPassword.isEmpty()) {
-                    vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
-                    mSync.flushDirtyBlocking();
+            CloudSyncManager.showChooseSyncDialog(this, mSync, () -> {
+                if (isFinishing()) return;
+                if (!mSync.isAnySyncEnabled()) {
+                    BackgroundHandler.execute(() -> {
+                        String uid = mAuth.getStore().getUserId();
+                        PasswordVaultStore vault = PasswordVaultStore.getInstance(this);
+                        vault.prepareForAccount(uid);
+                        if (accountPassword != null && !accountPassword.isEmpty()) {
+                            vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
+                        }
+                    });
+                    renderStep();
+                    return;
                 }
-                runOnUiThread(() -> {
-                    mBusy = false;
-                    dismissProgress();
-                    if (!isFinishing()) {
-                        renderStep();
+                mBusy = true;
+                showProgress(R.string.cloud_progress_syncing);
+                BackgroundHandler.execute(() -> {
+                    String uid = mAuth.getStore().getUserId();
+                    PasswordVaultStore vault = PasswordVaultStore.getInstance(this);
+                    vault.prepareForAccount(uid);
+                    mSync.syncNowBlocking();
+                    if (accountPassword != null && !accountPassword.isEmpty()) {
+                        vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
+                        if (mSync.isSyncPasswordsEnabled()) {
+                            mSync.flushDirtyBlocking();
+                        }
                     }
+                    runOnUiThread(() -> {
+                        mBusy = false;
+                        dismissProgress();
+                        if (!isFinishing()) {
+                            renderStep();
+                        }
+                    });
                 });
             });
         } else {

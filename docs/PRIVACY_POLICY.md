@@ -12,7 +12,7 @@ By default, all browsing data—including your bookmarks, browsing history, cook
 Creating an account is completely optional and available only to users **13 years of age or older**. If you choose to create an account, we store:
 - **Account info (Supabase Auth):** Email address, chosen display name (nickname), and birth date (used solely to verify 13+ eligibility).
 - **Profile picture (Supabase Storage, optional):** If you upload a profile picture, it is resized on your device (256×256 px) and stored until you remove it or delete your account.
-- **Synced browser data (Cloudflare D1):** When you sign in, sync is **enabled by default** for bookmarks, deduplicated history, browser settings, and encrypted passwords, and you can turn off any individual category at any time in **Settings → Account & sync**. Bookmarks, history, and settings are stored **in plaintext** in Cloudflare D1; only saved passwords are encrypted on-device before upload.
+- **Synced browser data (Cloudflare D1):** Sync categories default to **OFF** until you explicitly choose which categories to enable during sign-in or in **Settings → Account & sync**. Bookmarks, history, and settings are stored **in plaintext** in Cloudflare D1; only saved passwords are encrypted on-device before upload.
 
 ## 3. Encrypted Passwords
 Saved website passwords are encrypted **on your device** using AES-256-GCM before being synced:
@@ -23,11 +23,11 @@ Saved website passwords are encrypted **on your device** using AES-256-GCM befor
 Page translation uses **Google ML Kit Translate** on-device. Webpage text is translated locally on your phone or tablet and is never sent to our servers. When you choose a new language for the first time, the offline language pack (~30 MB) is downloaded directly from Google. You can view or delete downloaded language packs anytime in **Settings → General → Offline translation languages**.
 
 ## 5. Opt-In Crash Reports
-Crash reporting is **disabled by default** unless you opt in during first-run setup or in **Settings → Privacy & security**. When enabled, crash reports send only:
+Crash reporting is **disabled by default** unless you opt in during first-run setup or in **Settings → Privacy & security**. When enabled, crash reports are sent through a rate-limited Cloudflare Worker and forwarded to a private **Discord** channel for debugging (nothing is stored in a database). Reports contain only:
 - App version, Android version, and device model
-- The Java/Android crash stack trace
+- The Java/Android stack trace with **exception messages redacted** (only exception class names and stack frames are sent)
 
-Crash reports never include your visited URLs, cookies, browsing history, account credentials, or saved passwords.
+Crash reports never include exception detail text, visited URLs, cookies, browsing history, account credentials, or saved passwords.
 
 ## 6. Third-Party Websites & Services
 When you visit websites, download ad-blocker filter lists, or use search engines (such as Google, DuckDuckGo, Bing, or Wikipedia), your requests go directly to those third-party services under their own privacy policies.

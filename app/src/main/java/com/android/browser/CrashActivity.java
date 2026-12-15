@@ -32,9 +32,12 @@ public class CrashActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         ThemeHelper.applyHoloActivityTheme(this);
         super.onCreate(savedInstanceState);
-        final String trace = getIntent().getStringExtra(EXTRA_STACKTRACE);
-        final boolean autoSend = getIntent().getBooleanExtra(EXTRA_AUTO_SEND, true);
-        final String display = (trace != null && !trace.isEmpty()) ? trace : "No crash details available.";
+        final String rawTrace = getIntent().getStringExtra(EXTRA_STACKTRACE);
+        final String trace = (rawTrace != null && !rawTrace.isEmpty())
+                ? redactExceptionMessages(rawTrace)
+                : "";
+        final boolean autoSend = getIntent().getBooleanExtra(EXTRA_AUTO_SEND, false);
+        final String display = !trace.isEmpty() ? trace : "No crash details available.";
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -134,6 +137,36 @@ public class CrashActivity extends Activity {
                 });
             }
         }, "CrashReporter-Send").start();
+    }
+
+    /**
+     * Strips exception messages after the class name (e.g. "MalformedURLException: https://...")
+     * while preserving exception class names and stack frames so URLs or user input never leak.
+     */
+    public static String redactExceptionMessages(String rawTrace) {
+        if (rawTrace == null || rawTrace.isEmpty()) return "";
+        String[] lines = rawTrace.split("\\r?\\n");
+        StringBuilder sb = new StringBuilder(rawTrace.length());
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String trimmed = line.trim();
+            if (trimmed.startsWith("at ") || trimmed.startsWith("... ")) {
+                sb.append(line);
+            } else if (trimmed.startsWith("Caused by: ")) {
+                String rest = trimmed.substring("Caused by: ".length());
+                int colon = rest.indexOf(':');
+                sb.append("Caused by: ").append(colon > 0 ? rest.substring(0, colon) : rest);
+            } else if (trimmed.startsWith("Suppressed: ")) {
+                String rest = trimmed.substring("Suppressed: ".length());
+                int colon = rest.indexOf(':');
+                sb.append("Suppressed: ").append(colon > 0 ? rest.substring(0, colon) : rest);
+            } else {
+                int colon = line.indexOf(':');
+                sb.append(colon > 0 ? line.substring(0, colon) : line);
+            }
+            if (i + 1 < lines.length) sb.append('\n');
+        }
+        return sb.toString();
     }
 
     private String getAppVersionName() {

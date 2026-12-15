@@ -158,19 +158,74 @@ public final class CloudSyncManager {
     }
 
     public boolean isSyncBookmarksEnabled() {
-        return getPrefs().getBoolean(PREF_SYNC_BOOKMARKS, true);
+        return getPrefs().getBoolean(PREF_SYNC_BOOKMARKS, false);
     }
 
     public boolean isSyncHistoryEnabled() {
-        return getPrefs().getBoolean(PREF_SYNC_HISTORY, true);
+        return getPrefs().getBoolean(PREF_SYNC_HISTORY, false);
     }
 
     public boolean isSyncSettingsEnabled() {
-        return getPrefs().getBoolean(PREF_SYNC_SETTINGS, true);
+        return getPrefs().getBoolean(PREF_SYNC_SETTINGS, false);
     }
 
     public boolean isSyncPasswordsEnabled() {
-        return getPrefs().getBoolean(PREF_SYNC_PASSWORDS, true);
+        return getPrefs().getBoolean(PREF_SYNC_PASSWORDS, false);
+    }
+
+    public boolean isAnySyncEnabled() {
+        return isSyncBookmarksEnabled() || isSyncHistoryEnabled()
+                || isSyncSettingsEnabled() || isSyncPasswordsEnabled();
+    }
+
+    /**
+     * Prompts the user immediately after sign-in / sign-up to choose which categories to sync.
+     * All categories default to OFF until explicitly selected.
+     */
+    public static void showChooseSyncDialog(
+            final android.app.Activity act,
+            final CloudSyncManager sync,
+            final Runnable onDone) {
+        if (act == null || act.isFinishing() || sync == null) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+        final String[] keys = new String[] {
+                PREF_SYNC_BOOKMARKS,
+                PREF_SYNC_HISTORY,
+                PREF_SYNC_SETTINGS,
+                PREF_SYNC_PASSWORDS
+        };
+        final CharSequence[] labels = new CharSequence[] {
+                act.getString(com.android.browser.R.string.cloud_sync_bookmarks),
+                act.getString(com.android.browser.R.string.cloud_sync_history),
+                act.getString(com.android.browser.R.string.cloud_sync_settings),
+                act.getString(com.android.browser.R.string.cloud_sync_passwords)
+        };
+        final boolean[] checked = new boolean[] {
+                sync.isSyncBookmarksEnabled(),
+                sync.isSyncHistoryEnabled(),
+                sync.isSyncSettingsEnabled(),
+                sync.isSyncPasswordsEnabled()
+        };
+
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(com.android.browser.R.string.cloud_choose_sync_title)
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    for (int i = 0; i < keys.length; i++) {
+                        sync.setCategoryEnabled(keys[i], checked[i]);
+                    }
+                    if (onDone != null) onDone.run();
+                })
+                .setNegativeButton(com.android.browser.R.string.setup_skip, (dialog, which) -> {
+                    for (int i = 0; i < keys.length; i++) {
+                        sync.setCategoryEnabled(keys[i], false);
+                    }
+                    if (onDone != null) onDone.run();
+                })
+                .setCancelable(false)
+                .show();
     }
 
     public void setCategoryEnabled(String prefKey, boolean enabled) {

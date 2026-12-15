@@ -66,10 +66,31 @@ export default {
         .replace(/<@/g, "< @")
         .replace(/```/g, "'''");
 
+    const redactMessages = (raw) =>
+      raw
+        .split(/\r?\n/)
+        .map((line) => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith("at ") || trimmed.startsWith("... ")) return line;
+          if (trimmed.startsWith("Caused by: ")) {
+            const rest = trimmed.slice("Caused by: ".length);
+            const idx = rest.indexOf(":");
+            return "Caused by: " + (idx > 0 ? rest.slice(0, idx) : rest);
+          }
+          if (trimmed.startsWith("Suppressed: ")) {
+            const rest = trimmed.slice("Suppressed: ".length);
+            const idx = rest.indexOf(":");
+            return "Suppressed: " + (idx > 0 ? rest.slice(0, idx) : rest);
+          }
+          const idx = line.indexOf(":");
+          return idx > 0 ? line.slice(0, idx) : line;
+        })
+        .join("\n");
+
     const appVersion = sanitize(data.appVersion).slice(0, 40);
     const androidVersion = sanitize(data.androidVersion).slice(0, 40);
     const deviceModel = sanitize(data.deviceModel).slice(0, 80);
-    const cleanTrace = sanitize(trace).slice(0, 1650);
+    const cleanTrace = sanitize(redactMessages(trace)).slice(0, 1650);
 
     const content =
       `**Browser Revived Crash Report**\n` +
