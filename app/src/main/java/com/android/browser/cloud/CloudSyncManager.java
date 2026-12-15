@@ -44,6 +44,8 @@ public final class CloudSyncManager {
     private static final String KEY_PENDING_CLEAR_HISTORY_UID = "pending_clear_history_uid";
     private static final String KEY_PENDING_DELETE_HISTORY_UID = "pending_delete_history_uid";
     private static final String KEY_PENDING_DELETE_HISTORY_URLS = "pending_delete_history_urls";
+    private static final String KEY_LAST_APPLIED_CLEAR_UID = "last_applied_clear_uid";
+    private static final String KEY_LAST_APPLIED_CLEAR_TS = "last_applied_clear_ts";
     private static final String KEY_LAST_LOCAL_HISTORY_PUSH_AT = "last_local_history_push_at";
     private static final String KEY_LAST_PULL_AT = "last_pull_at";
     private static final String HISTORY_CLEAR_ALL_SENTINEL = "__clear_all__";
@@ -235,6 +237,10 @@ public final class CloudSyncManager {
 
     public void setCategoryEnabled(String prefKey, boolean enabled) {
         getPrefs().edit().putBoolean(prefKey, enabled).apply();
+        if (enabled) {
+            // Reset pull cursor so enabling a category pulls existing cloud rows for it
+            mAuth.getStore().setLastSyncedAt(0L);
+        }
     }
 
     public void markBookmarksDirty() {
@@ -274,6 +280,8 @@ public final class CloudSyncManager {
                 .remove(KEY_PENDING_CLEAR_HISTORY_UID)
                 .remove(KEY_PENDING_DELETE_HISTORY_UID)
                 .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                .remove(KEY_LAST_APPLIED_CLEAR_UID)
+                .remove(KEY_LAST_APPLIED_CLEAR_TS)
                 .remove(KEY_LAST_LOCAL_HISTORY_PUSH_AT)
                 .apply();
     }
@@ -305,10 +313,18 @@ public final class CloudSyncManager {
                         "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
                         token, payload.toString(), false);
                 if (resp.code >= 200 && resp.code < 300) {
+                    long srvTs = System.currentTimeMillis();
+                    try {
+                        srvTs = new JSONObject(resp.body).optLong("serverTime", srvTs);
+                    } catch (Exception ignored) {}
                     synchronized (CloudSyncManager.this) {
+                        SharedPreferences.Editor ed = mStatePrefs.edit();
                         if (uid.equals(mStatePrefs.getString(KEY_PENDING_CLEAR_HISTORY_UID, null))) {
-                            mStatePrefs.edit().remove(KEY_PENDING_CLEAR_HISTORY_UID).apply();
+                            ed.remove(KEY_PENDING_CLEAR_HISTORY_UID);
                         }
+                        ed.putString(KEY_LAST_APPLIED_CLEAR_UID, uid)
+                          .putLong(KEY_LAST_APPLIED_CLEAR_TS, srvTs)
+                          .apply();
                     }
                 }
             } catch (Exception e) {
@@ -463,7 +479,15 @@ public final class CloudSyncManager {
                             "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
                             token, clearPayload.toString(), false);
                     if (clearResp.code >= 200 && clearResp.code < 300) {
-                        mStatePrefs.edit().remove(KEY_PENDING_CLEAR_HISTORY_UID).apply();
+                        long srvTs = System.currentTimeMillis();
+                        try {
+                            srvTs = new JSONObject(clearResp.body).optLong("serverTime", srvTs);
+                        } catch (Exception ignored) {}
+                        mStatePrefs.edit()
+                                .remove(KEY_PENDING_CLEAR_HISTORY_UID)
+                                .putString(KEY_LAST_APPLIED_CLEAR_UID, currentUid)
+                                .putLong(KEY_LAST_APPLIED_CLEAR_TS, srvTs)
+                                .apply();
                     } else {
                         return new SyncResult(false, "Cloud history clear failed (HTTP " + clearResp.code + ")");
                     }
@@ -524,9 +548,12 @@ public final class CloudSyncManager {
 
             // 1. ALWAYS PULL FIRST so a fresh device (since == 0) restores cloud data
             //    instead of overwriting cloud settings/bookmarks with fresh defaults.
+            //    On manual "Sync now" (forcePushAll), always pull with since=0 so no
+            //    server rows are ever missed due to an earlier cursor advance.
             long since = mAuth.getStore().getLastSyncedAt();
+            long pullSince = forcePushAll ? 0L : since;
             SupabaseAuthClient.HttpResult pullResp = SupabaseAuthClient.requestJson(
-                    "GET", CloudConfig.SYNC_WORKER_URL + "/sync?since=" + since,
+                    "GET", CloudConfig.SYNC_WORKER_URL + "/sync?since=" + pullSince,
                     token, null, false);
             if (pullResp.code < 200 || pullResp.code >= 300) {
                 return new SyncResult(false, "Sync pull failed (HTTP " + pullResp.code + ")");
@@ -790,15 +817,29 @@ public final class CloudSyncManager {
             if (isSyncHistoryEnabled()) {
                 JSONArray hist = delta.optJSONArray("history");
                 if (hist != null) {
-                    // Apply any remote full-history clear sentinel FIRST so older local rows are wiped
+                    // Apply any remote full-history clear sentinel AT MOST ONCE per account/timestamp
+                    // so subsequent manual syncs (since=0) never re-wipe newly visited pages.
+                    String curUid = mAuth.getStore().getUserId();
+                    String appliedUid = mStatePrefs.getString(KEY_LAST_APPLIED_CLEAR_UID, null);
+                    long appliedTs = (curUid != null && curUid.equals(appliedUid))
+                            ? mStatePrefs.getLong(KEY_LAST_APPLIED_CLEAR_TS, 0L) : 0L;
                     for (int i = 0; i < hist.length(); i++) {
                         JSONObject h = hist.optJSONObject(i);
                         if (h != null && HISTORY_CLEAR_ALL_SENTINEL.equals(h.optString("url", ""))
                                 && h.optInt("deleted", 0) != 0) {
-                            long clearTs = h.optLong("updated_at", System.currentTimeMillis());
-                            cr.delete(BrowserContract.History.CONTENT_URI,
-                                    BrowserContract.History.DATE_LAST_VISITED + " <= ?",
-                                    new String[] { String.valueOf(clearTs) });
+                            long clearTs = h.optLong("updated_at", 0L);
+                            if (clearTs > appliedTs) {
+                                cr.delete(BrowserContract.History.CONTENT_URI,
+                                        BrowserContract.History.DATE_LAST_VISITED + " <= ?",
+                                        new String[] { String.valueOf(clearTs) });
+                                appliedTs = clearTs;
+                                if (curUid != null) {
+                                    mStatePrefs.edit()
+                                            .putString(KEY_LAST_APPLIED_CLEAR_UID, curUid)
+                                            .putLong(KEY_LAST_APPLIED_CLEAR_TS, clearTs)
+                                            .apply();
+                                }
+                            }
                         }
                     }
                     for (int i = 0; i < hist.length(); i++) {

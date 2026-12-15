@@ -187,13 +187,13 @@ export default {
       const since = Math.max(0, Math.floor(Number(url.searchParams.get("since") || "0")));
       const [bookmarks, history, passwords, settings] = await env.DB.batch([
         env.DB.prepare(
-          "SELECT id, parent_id, title, url, is_folder, deleted, updated_at FROM bookmarks WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 1000"
+          "SELECT id, parent_id, title, url, is_folder, deleted, updated_at FROM bookmarks WHERE user_id = ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 1000"
         ).bind(userId, since),
         env.DB.prepare(
-          "SELECT url, title, visit_count, deleted, updated_at FROM history WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 1000"
+          "SELECT url, title, visit_count, deleted, updated_at FROM history WHERE user_id = ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 1000"
         ).bind(userId, since),
         env.DB.prepare(
-          "SELECT id, origin, ciphertext, salt, deleted, updated_at FROM passwords WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC LIMIT 500"
+          "SELECT id, origin, ciphertext, salt, deleted, updated_at FROM passwords WHERE user_id = ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 500"
         ).bind(userId, since),
         env.DB.prepare(
           "SELECT payload, updated_at FROM user_settings WHERE user_id = ? AND updated_at > ?"
@@ -268,11 +268,16 @@ export default {
       }
 
       // History (deduplicated by (user_id, url), capped at 1,000 rows per user)
+      // Preserve newest-first ordering from the client batch using (now - idx) so
+      // the most recently visited site always sorts #1 at the top on other devices.
       if (Array.isArray(body.history)) {
-        for (const h of body.history.slice(0, 100)) {
+        const batch = body.history.slice(0, 100);
+        for (let i = 0; i < batch.length; i++) {
+          const h = batch[i];
           const hUrl = String(h.url || "").slice(0, CAPS.urlChars);
           if (!isSyncableUrl(hUrl)) continue;
           const deleted = h.deleted ? 1 : 0;
+          const rowTs = now - i;
           if (deleted) {
             // Store tombstone with cleared title/visits so other devices delete it on next pull
             stmts.push(
@@ -299,7 +304,7 @@ export default {
                  visit_count = MAX(history.visit_count, excluded.visit_count),
                  deleted = 0,
                  updated_at = excluded.updated_at`
-            ).bind(userId, hUrl, title, visits, now)
+            ).bind(userId, hUrl, title, visits, rowTs)
           );
         }
         stmts.push(

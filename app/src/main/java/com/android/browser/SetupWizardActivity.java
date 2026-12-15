@@ -869,7 +869,7 @@ public class SetupWizardActivity extends Activity {
                     String uid = mAuth.getStore().getUserId();
                     PasswordVaultStore vault = PasswordVaultStore.getInstance(this);
                     vault.prepareForAccount(uid);
-                    mSync.syncNowBlocking();
+                    final CloudSyncManager.SyncResult syncRes = mSync.syncNowBlocking();
                     if (accountPassword != null && !accountPassword.isEmpty()) {
                         vault.onAccountAuthenticated(uid, accountPassword.toCharArray());
                         if (mSync.isSyncPasswordsEnabled()) {
@@ -880,6 +880,9 @@ public class SetupWizardActivity extends Activity {
                         mBusy = false;
                         dismissProgress();
                         if (!isFinishing()) {
+                            if (!syncRes.ok && syncRes.message != null) {
+                                Toast.makeText(SetupWizardActivity.this, syncRes.message, Toast.LENGTH_LONG).show();
+                            }
                             renderStep();
                         }
                     });

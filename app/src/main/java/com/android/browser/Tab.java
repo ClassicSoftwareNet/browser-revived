@@ -987,15 +987,18 @@ class Tab implements PictureListener {
 
         @Override
         public void onReceivedIcon(WebView view, Bitmap icon) {
+            if (view == null || icon == null) return;
+            String currentUrl = view.getUrl();
+            // Ignore stale/late favicon callbacks from a previous page after navigation moved on
+            if (currentUrl == null || !currentUrl.equals(mCurrentState.mUrl)) {
+                return;
+            }
             mCurrentState.mFavicon = icon;
             mWebViewController.onFavicon(Tab.this, view, icon);
             if (!isPrivateBrowsingEnabled() && !mCurrentState.mIncognito
-                    && view != null && icon != null
                     && (!mInPageLoad || mPageLoadProgress >= 80)) {
-                String currentUrl = view.getUrl();
                 String origUrl = view.getOriginalUrl();
-                if (currentUrl != null && currentUrl.equals(mCurrentState.mUrl)
-                        && isSameHostOrEmpty(origUrl, currentUrl)) {
+                if (isSameHostOrEmpty(origUrl, currentUrl)) {
                     StartPageHelper.onFaviconReceived(mContext, currentUrl, icon);
                 }
             }
