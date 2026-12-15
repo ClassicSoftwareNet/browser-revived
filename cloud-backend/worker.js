@@ -1,6 +1,6 @@
 // ============================================================================
-// Browser Revived — Cloudflare Sync Worker (Wrangler + jose version)
-// Deploy with: npm install && npx wrangler deploy
+// Browser Revived — Cloudflare Sync Worker (Zero-Dependency Web Crypto version)
+// Works directly in Cloudflare Dashboard Quick Edit AND via Wrangler deploy!
 //
 // Required Worker Environment Variables / Secrets:
 //   - DB                        (D1 database binding)
@@ -8,8 +8,6 @@
 //   - SUPABASE_ANON_KEY         (Var: your Supabase anon/publishable key)
 //   - SUPABASE_SERVICE_ROLE_KEY (SECRET ONLY: never put in the Android APK!)
 // ============================================================================
-
-import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const MAX_BODY_BYTES = 100 * 1024; // 100 KB
 const CAPS = {
@@ -23,15 +21,88 @@ const CAPS = {
 };
 
 let cachedJwksUrl = "";
-let jwks = null;
+let cachedJwks = null;
+let cachedJwksAt = 0;
+const JWKS_CACHE_MS = 5 * 60 * 1000; // 5 minutes
 
-function getJwks(supabaseUrl) {
+function base64UrlToUint8Array(str) {
+  const pad = "=".repeat((4 - (str.length % 4)) % 4);
+  const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function decodeJwtPart(str) {
+  return JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(str)));
+}
+
+async function fetchJwks(supabaseUrl, forceRefresh = false) {
   const url = `${supabaseUrl.replace(/\/+$/, "")}/auth/v1/.well-known/jwks.json`;
-  if (!jwks || cachedJwksUrl !== url) {
-    cachedJwksUrl = url;
-    jwks = createRemoteJWKSet(new URL(url), { cooldownDuration: 30_000 });
+  const now = Date.now();
+  if (!forceRefresh && cachedJwks && cachedJwksUrl === url && now - cachedJwksAt < JWKS_CACHE_MS) {
+    return cachedJwks;
   }
-  return jwks;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`JWKS fetch failed (${resp.status})`);
+  const data = await resp.json();
+  cachedJwksUrl = url;
+  cachedJwks = Array.isArray(data.keys) ? data.keys : [];
+  cachedJwksAt = now;
+  return cachedJwks;
+}
+
+async function verifyJwtWithJwks(token, baseUrl) {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Malformed JWT");
+
+  const header = decodeJwtPart(parts[0]);
+  const payload = decodeJwtPart(parts[1]);
+  const alg = header.alg;
+  if (alg !== "ES256" && alg !== "RS256") {
+    throw new Error(`Unsupported JWT alg: ${alg}`);
+  }
+
+  let keys = await fetchJwks(baseUrl, false);
+  let jwk = keys.find((k) => (!header.kid || k.kid === header.kid));
+  if (!jwk) {
+    keys = await fetchJwks(baseUrl, true);
+    jwk = keys.find((k) => (!header.kid || k.kid === header.kid));
+  }
+  if (!jwk) throw new Error("Matching JWK not found");
+
+  const importAlg =
+    alg === "ES256"
+      ? { name: "ECDSA", namedCurve: "P-256" }
+      : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+  const verifyAlg =
+    alg === "ES256"
+      ? { name: "ECDSA", hash: "SHA-256" }
+      : { name: "RSASSA-PKCS1-v1_5" };
+
+  const cryptoKey = await crypto.subtle.importKey("jwk", jwk, importAlg, false, ["verify"]);
+  const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+  const signature = base64UrlToUint8Array(parts[2]);
+  const valid = await crypto.subtle.verify(verifyAlg, cryptoKey, signature, signingInput);
+  if (!valid) throw new Error("Invalid JWT signature");
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    throw new Error("JWT expired");
+  }
+  if (typeof payload.nbf === "number" && payload.nbf > nowSec + 30) {
+    throw new Error("JWT not yet valid");
+  }
+  if (payload.iss !== `${baseUrl}/auth/v1`) {
+    throw new Error("Invalid JWT issuer");
+  }
+  const audOk = Array.isArray(payload.aud)
+    ? payload.aud.includes("authenticated")
+    : payload.aud === "authenticated";
+  if (!audOk) throw new Error("Invalid JWT audience");
+
+  return payload;
 }
 
 function isValidDisplayName(name) {
@@ -74,10 +145,7 @@ async function authenticate(request, env) {
   const token = auth.slice(7).trim();
   const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
   try {
-    const { payload } = await jwtVerify(token, getJwks(baseUrl), {
-      issuer: `${baseUrl}/auth/v1`,
-      audience: "authenticated",
-    });
+    const payload = await verifyJwtWithJwks(token, baseUrl);
     if (!payload.sub) return new Response("Invalid subject", { status: 401 });
     if (!isValid13PlusMetadata(payload.user_metadata)) {
       return new Response("Invalid account metadata", { status: 403 });
@@ -185,24 +253,38 @@ export default {
         );
       }
 
+      // Full history wipe: completely remove all history rows from D1 for this user
+      if (body.clearHistory === true) {
+        stmts.push(
+          env.DB.prepare("DELETE FROM history WHERE user_id = ?").bind(userId)
+        );
+      }
+
       // History (deduplicated by (user_id, url), capped at 1,000 rows per user)
       if (Array.isArray(body.history)) {
         for (const h of body.history.slice(0, 100)) {
           const hUrl = String(h.url || "").slice(0, CAPS.urlChars);
           if (!isSyncableUrl(hUrl)) continue;
+          const deleted = h.deleted ? 1 : 0;
+          if (deleted) {
+            stmts.push(
+              env.DB.prepare("DELETE FROM history WHERE user_id = ? AND url = ?")
+                .bind(userId, hUrl)
+            );
+            continue;
+          }
           const title = String(h.title || "").slice(0, CAPS.titleChars);
           const visits = Math.max(1, Math.min(100000, Math.floor(Number(h.visit_count || 1))));
-          const deleted = h.deleted ? 1 : 0;
           stmts.push(
             env.DB.prepare(
               `INSERT INTO history (user_id, url, title, visit_count, deleted, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?)
+               VALUES (?, ?, ?, ?, 0, ?)
                ON CONFLICT(user_id, url) DO UPDATE SET
                  title = excluded.title,
                  visit_count = MAX(history.visit_count, excluded.visit_count),
-                 deleted = excluded.deleted,
+                 deleted = 0,
                  updated_at = excluded.updated_at`
-            ).bind(userId, hUrl, title, visits, deleted, now)
+            ).bind(userId, hUrl, title, visits, now)
           );
         }
         stmts.push(
@@ -297,6 +379,38 @@ export default {
       }
       const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
 
+      const adminHeaders = env.SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")
+        ? { apikey: env.SUPABASE_SERVICE_ROLE_KEY }
+        : {
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          };
+
+      // Step 1: Delete Supabase Auth user FIRST so if Auth deletion fails,
+      // the user's cloud data is NOT prematurely wiped and they can safely retry.
+      const delResp = await fetch(`${baseUrl}/auth/v1/admin/users/${userId}`, {
+        method: "DELETE",
+        headers: adminHeaders,
+      });
+      if (!delResp.ok) {
+        return new Response("Failed to delete auth user", { status: 502 });
+      }
+
+      // Step 2: Delete avatar from Supabase Storage (404 / 400 "not found" is normal for initials users)
+      let avatarDeleted = true;
+      try {
+        const avatarResp = await fetch(`${baseUrl}/storage/v1/object/avatars/${userId}/avatar.webp`, {
+          method: "DELETE",
+          headers: adminHeaders,
+        });
+        if (!avatarResp.ok && avatarResp.status !== 404 && avatarResp.status !== 400) {
+          avatarDeleted = false;
+        }
+      } catch (_) {
+        avatarDeleted = false;
+      }
+
+      // Step 3: Delete all synced D1 rows for this user
       await env.DB.batch([
         env.DB.prepare("DELETE FROM bookmarks WHERE user_id = ?").bind(userId),
         env.DB.prepare("DELETE FROM history WHERE user_id = ?").bind(userId),
@@ -305,28 +419,7 @@ export default {
         env.DB.prepare("DELETE FROM devices WHERE user_id = ?").bind(userId),
       ]);
 
-      const adminHeaders = env.SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")
-        ? { apikey: env.SUPABASE_SERVICE_ROLE_KEY }
-        : {
-            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-            Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-          };
-
-      // Delete avatar from Supabase Storage (ignore 404 for preset/initials users)
-      await fetch(`${baseUrl}/storage/v1/object/avatars/${userId}/avatar.webp`, {
-        method: "DELETE",
-        headers: adminHeaders,
-      });
-
-      // Delete Supabase Auth user
-      const delResp = await fetch(`${baseUrl}/auth/v1/admin/users/${userId}`, {
-        method: "DELETE",
-        headers: adminHeaders,
-      });
-      if (!delResp.ok) {
-        return new Response("Failed to delete auth user", { status: 502 });
-      }
-      return Response.json({ deleted: true });
+      return Response.json({ deleted: true, avatarDeleted });
     }
 
     return new Response("Not Found", { status: 404 });

@@ -272,4 +272,5 @@
     <string name="about_credits_body">Browser Revived builds on and integrates the following open-source projects, filter lists, and services:\n\n\u2022 Android Open Source Project (AOSP Browser, Android 4.4.4 KitKat) \u2014 Apache License 2.0\n\u2022 AndroidX Libraries (webkit, viewpager, legacy-support-v13, core) \u2014 Apache License 2.0\n\u2022 Google Guava \u2014 Apache License 2.0\n\u2022 Google ML Kit (On-Device Translate &amp; Language ID) \u2014 Google ML Kit Terms\n\u2022 AdGuard Mobile Ads Filter \u2014 GPLv3\n\u2022 EasyList \u2014 GPLv3 / CC BY-SA 3.0\n\u2022 Peter Lowe\u2019s Ad &amp; Tracking Server List\n\u2022 StevenBlack Unified Hosts \u2014 MIT License\n\u2022 Supabase (Optional Auth &amp; Storage)\n\u2022 Cloudflare Workers &amp; D1 (Optional Sync &amp; Crash Reporting)</string>
 
     <string name="cloud_choose_sync_title">Choose what to sync</string>
+    <string name="cloud_also_remove_local_passwords">Rimuovi anche le password salvate da questo dispositivo</string>
 </resources>

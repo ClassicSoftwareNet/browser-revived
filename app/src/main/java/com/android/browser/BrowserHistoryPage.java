@@ -289,8 +289,9 @@ public class BrowserHistoryPage extends Fragment
     }
 
     void promptToClearHistory() {
+        final Context appCtx = getActivity().getApplicationContext();
         final ContentResolver resolver = getActivity().getContentResolver();
-        final ClearHistoryTask clear = new ClearHistoryTask(resolver);
+        final ClearHistoryTask clear = new ClearHistoryTask(appCtx, resolver);
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
                 .setMessage(R.string.pref_privacy_clear_history_dlg)
                 .setIconAttribute(android.R.attr.alertDialogIcon)
@@ -317,15 +318,18 @@ public class BrowserHistoryPage extends Fragment
     }
 
     static class ClearHistoryTask extends Thread {
+        Context mAppContext;
         ContentResolver mResolver;
 
-        public ClearHistoryTask(ContentResolver resolver) {
+        public ClearHistoryTask(Context appContext, ContentResolver resolver) {
+            mAppContext = appContext;
             mResolver = resolver;
         }
 
         @Override
         public void run() {
             Browser.clearHistory(mResolver);
+            com.android.browser.cloud.CloudSyncManager.getInstance(mAppContext).clearCloudHistoryAsync();
         }
     }
 
@@ -420,6 +424,7 @@ public class BrowserHistoryPage extends Fragment
                 return true;
             case R.id.delete_context_menu_id:
                 Browser.deleteFromHistory(activity.getContentResolver(), url);
+                com.android.browser.cloud.CloudSyncManager.getInstance(activity).deleteCloudHistoryUrlAsync(url);
                 return true;
             case R.id.homepage_context_menu_id:
                 BrowserSettings.getInstance().setHomePage(url);

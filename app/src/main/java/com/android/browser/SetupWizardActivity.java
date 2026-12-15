@@ -46,7 +46,7 @@ import java.util.Calendar;
  *   1. Welcome (app icon + Browser Revived overview)
  *   2. Account & Sync (Sign in / Create account / Skip for later)
  *   3. Customize Theme (Dark / Light / System + Custom Color swatches & HEX with live preview)
- *   4. All Set! (Opt-in Crash Reports checkbox, checked by default in wizard)
+ *   4. All Set! (Opt-in Crash Reports checkbox, unchecked by default in wizard)
  */
 public class SetupWizardActivity extends Activity {
     public static final String PREF_SETUP_COMPLETED = "setup_completed_v1";
@@ -60,7 +60,7 @@ public class SetupWizardActivity extends Activity {
     };
 
     private int mStep = 0;
-    private boolean mCrashReportsChecked = true; // Checked by default in setup screen
+    private boolean mCrashReportsChecked = false; // Unchecked by default (opt-in)
     private boolean mAdBlockChecked = true;      // Checked by default in setup screen
     private String mAdBlockSource = AdBlocker.SOURCE_BUILTIN;
     private boolean mBusy = false;
@@ -88,7 +88,7 @@ public class SetupWizardActivity extends Activity {
 
         if (savedInstanceState != null) {
             mStep = savedInstanceState.getInt("step", 0);
-            mCrashReportsChecked = savedInstanceState.getBoolean("crash", true);
+            mCrashReportsChecked = savedInstanceState.getBoolean("crash", false);
         }
 
         mAuth = new SupabaseAuthClient(this);

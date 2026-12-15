@@ -135,12 +135,33 @@ public final class PasswordVaultStore {
     }
 
     /**
-     * Clears all local vault entries, salt, and wrapped keys (called on sign-out / account switch).
+     * Clears all local vault entries, salt, and wrapped keys (called when user chooses to remove local passwords).
      */
     public synchronized void clearLocalVault() {
         mPrefs.edit().clear().apply();
         mSecureStore.putSecret(SecureAuthStore.KEY_VAULT_WRAPPED_KEY, null);
         mSecureStore.putSecret(SecureAuthStore.KEY_VAULT_RECOVERY_KEY, null);
+    }
+
+    /**
+     * Detaches kept local passwords from a deleted cloud account so they remain unlocked
+     * and usable locally on this device (and can be re-wrapped if a new account is created later).
+     */
+    public synchronized void detachFromAccount() {
+        mPrefs.edit().remove(KEY_OWNER_UID).apply();
+        try {
+            JSONArray src = loadRawEntries();
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < src.length(); i++) {
+                JSONObject o = src.optJSONObject(i);
+                if (o != null && !isInternalId(o.optString("id", ""))) {
+                    out.put(o);
+                }
+            }
+            saveRawEntries(out);
+        } catch (Exception e) {
+            Log.w(TAG, "detachFromAccount error", e);
+        }
     }
 
     /**

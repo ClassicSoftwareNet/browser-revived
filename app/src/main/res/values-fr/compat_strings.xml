@@ -272,4 +272,5 @@
     <string name="about_credits_body">Browser Revived utilise les projets, listes de filtres et services suivants :\n\n\u2022 Android Open Source Project (AOSP Browser 4.4.4) \u2014 Apache 2.0\n\u2022 AndroidX (webkit, viewpager, legacy-support-v13, core) \u2014 Apache 2.0\n\u2022 Google Guava \u2014 Apache 2.0\n\u2022 Google ML Kit (Translate &amp; Language ID)\n\u2022 AdGuard Mobile Filter (GPLv3), EasyList (GPLv3 / CC BY-SA 3.0), Peter Lowe, StevenBlack Hosts (MIT)\n\u2022 Supabase &amp; Cloudflare Workers / D1</string>
 
     <string name="cloud_choose_sync_title">Choisir quoi synchroniser</string>
+    <string name="cloud_also_remove_local_passwords">Supprimer &#x00E9;galement les mots de passe enregistr&#x00E9;s sur cet appareil</string>
 </resources>

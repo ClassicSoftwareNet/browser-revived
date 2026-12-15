@@ -41,6 +41,7 @@ public final class CloudSyncManager {
     private static final String KEY_DIRTY_HISTORY = "dirty_history";
     private static final String KEY_DIRTY_SETTINGS = "dirty_settings";
     private static final String KEY_DIRTY_PASSWORDS = "dirty_passwords";
+    private static final String KEY_PENDING_CLEAR_HISTORY = "pending_clear_history";
     private static final String KEY_LAST_PULL_AT = "last_pull_at";
 
     public static final String PREF_SYNC_BOOKMARKS = "cloud_sync_bookmarks";
@@ -257,6 +258,60 @@ public final class CloudSyncManager {
     }
 
     /**
+     * Erases all synced browsing history from Cloudflare D1 when the user clears local history.
+     * Persists a pending flag if offline so the wipe executes before the next sync pull.
+     */
+    public void clearCloudHistoryAsync() {
+        if (!mAuth.getStore().isSignedIn() || !CloudConfig.isSyncWorkerConfigured()) return;
+        mStatePrefs.edit()
+                .putBoolean(KEY_PENDING_CLEAR_HISTORY, true)
+                .putBoolean(KEY_DIRTY_HISTORY, false)
+                .apply();
+        BackgroundHandler.execute(() -> {
+            String token = mAuth.getValidAccessToken();
+            if (token == null) return;
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("clearHistory", true);
+                SupabaseAuthClient.HttpResult resp = SupabaseAuthClient.requestJson(
+                        "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
+                        token, payload.toString(), false);
+                if (resp.code >= 200 && resp.code < 300) {
+                    mStatePrefs.edit().putBoolean(KEY_PENDING_CLEAR_HISTORY, false).apply();
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "clearCloudHistoryAsync deferred (will retry on next sync)", e);
+            }
+        });
+    }
+
+    /**
+     * Removes a single history URL from Cloudflare D1 when deleted locally.
+     */
+    public void deleteCloudHistoryUrlAsync(final String url) {
+        if (url == null || url.isEmpty()) return;
+        if (!mAuth.getStore().isSignedIn() || !CloudConfig.isSyncWorkerConfigured()) return;
+        BackgroundHandler.execute(() -> {
+            String token = mAuth.getValidAccessToken();
+            if (token == null) return;
+            try {
+                JSONObject item = new JSONObject();
+                item.put("url", url);
+                item.put("deleted", 1);
+                JSONArray arr = new JSONArray();
+                arr.put(item);
+                JSONObject payload = new JSONObject();
+                payload.put("history", arr);
+                SupabaseAuthClient.requestJson(
+                        "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
+                        token, payload.toString(), false);
+            } catch (Exception e) {
+                Log.w(TAG, "deleteCloudHistoryUrlAsync failed", e);
+            }
+        });
+    }
+
+    /**
      * Coalesces rapid changes (e.g. changing 5 settings or visiting 10 pages)
      * into 1 single batched sync after 45 seconds of quiet.
      */
@@ -329,6 +384,21 @@ public final class CloudSyncManager {
         }
 
         try {
+            // 0. If the user cleared local history while offline, wipe cloud history FIRST
+            //    so old server rows cannot resurrect locally during the pull step.
+            if (mStatePrefs.getBoolean(KEY_PENDING_CLEAR_HISTORY, false)) {
+                JSONObject clearPayload = new JSONObject();
+                clearPayload.put("clearHistory", true);
+                SupabaseAuthClient.HttpResult clearResp = SupabaseAuthClient.requestJson(
+                        "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
+                        token, clearPayload.toString(), false);
+                if (clearResp.code >= 200 && clearResp.code < 300) {
+                    mStatePrefs.edit().putBoolean(KEY_PENDING_CLEAR_HISTORY, false).apply();
+                } else {
+                    return new SyncResult(false, "Cloud history clear failed (HTTP " + clearResp.code + ")");
+                }
+            }
+
             // 1. ALWAYS PULL FIRST so a fresh device (since == 0) restores cloud data
             //    instead of overwriting cloud settings/bookmarks with fresh defaults.
             long since = mAuth.getStore().getLastSyncedAt();

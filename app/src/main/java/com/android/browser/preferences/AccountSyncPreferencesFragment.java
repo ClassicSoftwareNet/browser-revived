@@ -579,15 +579,26 @@ public class AccountSyncPreferencesFragment extends PreferenceFragment {
         final Activity act = getActivity();
         if (act == null) return;
 
+        final android.widget.CheckBox cbRemovePasswords = new android.widget.CheckBox(act);
+        cbRemovePasswords.setText(R.string.cloud_also_remove_local_passwords);
+        cbRemovePasswords.setChecked(false);
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18);
+        box.setPadding(pad, dp(4), pad, dp(8));
+        box.addView(cbRemovePasswords);
+
         new AlertDialog.Builder(act)
                 .setTitle(R.string.cloud_sign_out)
                 .setMessage(R.string.cloud_sign_out_confirm)
+                .setView(box)
                 .setPositiveButton(R.string.cloud_sign_out, (d, w) -> {
                     if (mBusy) return;
+                    final boolean removeLocalPasswords = cbRemovePasswords.isChecked();
                     mBusy = true;
                     showProgress(R.string.cloud_progress_signing_out);
                     BackgroundHandler.execute(() -> {
-                        mAuth.signOut();
+                        mAuth.signOut(removeLocalPasswords);
                         act.runOnUiThread(() -> {
                             mBusy = false;
                             dismissProgress();
@@ -604,15 +615,26 @@ public class AccountSyncPreferencesFragment extends PreferenceFragment {
         final Activity act = getActivity();
         if (act == null) return;
 
+        final android.widget.CheckBox cbRemovePasswords = new android.widget.CheckBox(act);
+        cbRemovePasswords.setText(R.string.cloud_also_remove_local_passwords);
+        cbRemovePasswords.setChecked(false);
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18);
+        box.setPadding(pad, dp(4), pad, dp(8));
+        box.addView(cbRemovePasswords);
+
         new AlertDialog.Builder(act)
                 .setTitle(R.string.cloud_delete_account)
                 .setIconAttribute(android.R.attr.alertDialogIcon)
                 .setMessage(R.string.cloud_delete_account_confirm)
+                .setView(box)
                 .setPositiveButton(R.string.cloud_delete_account, (d, w) -> {
+                    final boolean removeLocalPasswords = cbRemovePasswords.isChecked();
                     mBusy = true;
                     showProgress(R.string.cloud_progress_deleting);
                     BackgroundHandler.execute(() -> {
-                        SupabaseAuthClient.AuthResult res = mAuth.deleteAccount();
+                        SupabaseAuthClient.AuthResult res = mAuth.deleteAccount(removeLocalPasswords);
                         act.runOnUiThread(() -> {
                             mBusy = false;
                             dismissProgress();

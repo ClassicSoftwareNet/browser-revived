@@ -194,10 +194,18 @@ public final class SecureAuthStore {
     }
 
     public synchronized void clearSession() {
+        clearSession(false);
+    }
+
+    public synchronized void clearSession(boolean preserveVaultKeys) {
         String deviceId = mPrefs.getString(KEY_DEVICE_ID, null);
+        String wrappedKey = preserveVaultKeys ? mPrefs.getString(KEY_VAULT_WRAPPED_KEY, null) : null;
+        String recoveryKey = preserveVaultKeys ? mPrefs.getString(KEY_VAULT_RECOVERY_KEY, null) : null;
         mPrefs.edit().clear().apply();
-        if (deviceId != null) {
-            mPrefs.edit().putString(KEY_DEVICE_ID, deviceId).apply();
-        }
+        SharedPreferences.Editor ed = mPrefs.edit();
+        if (deviceId != null) ed.putString(KEY_DEVICE_ID, deviceId);
+        if (wrappedKey != null) ed.putString(KEY_VAULT_WRAPPED_KEY, wrappedKey);
+        if (recoveryKey != null) ed.putString(KEY_VAULT_RECOVERY_KEY, recoveryKey);
+        ed.apply();
     }
 }

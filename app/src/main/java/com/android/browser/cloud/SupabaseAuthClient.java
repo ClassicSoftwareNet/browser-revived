@@ -211,6 +211,10 @@ public final class SupabaseAuthClient {
     }
 
     public void signOut() {
+        signOut(false);
+    }
+
+    public void signOut(boolean clearLocalPasswords) {
         try {
             String token = mStore.getSecret(SecureAuthStore.KEY_ACCESS_TOKEN);
             if (token != null && CloudConfig.isSupabaseConfigured()) {
@@ -219,13 +223,19 @@ public final class SupabaseAuthClient {
             }
         } catch (Exception ignored) {
         } finally {
-            mStore.clearSession();
+            mStore.clearSession(!clearLocalPasswords);
             AvatarManager.clearLocalCache(mContext);
-            PasswordVaultStore.getInstance(mContext).clearLocalVault();
+            if (clearLocalPasswords) {
+                PasswordVaultStore.getInstance(mContext).clearLocalVault();
+            }
         }
     }
 
     public AuthResult deleteAccount() {
+        return deleteAccount(false);
+    }
+
+    public AuthResult deleteAccount(boolean clearLocalPasswords) {
         if (!CloudConfig.isSyncWorkerConfigured()) {
             return new AuthResult(false, "NOT_CONFIGURED");
         }
@@ -236,9 +246,13 @@ public final class SupabaseAuthClient {
                     CloudConfig.SYNC_WORKER_URL + "/account",
                     token, null, false);
             if (resp.code >= 200 && resp.code < 300) {
-                mStore.clearSession();
+                mStore.clearSession(!clearLocalPasswords);
                 AvatarManager.clearLocalCache(mContext);
-                PasswordVaultStore.getInstance(mContext).clearLocalVault();
+                if (clearLocalPasswords) {
+                    PasswordVaultStore.getInstance(mContext).clearLocalVault();
+                } else {
+                    PasswordVaultStore.getInstance(mContext).detachFromAccount();
+                }
                 return new AuthResult(true, null);
             }
             return new AuthResult(false, extractErrorMessage(resp.body, "Account deletion failed (" + resp.code + ")"));

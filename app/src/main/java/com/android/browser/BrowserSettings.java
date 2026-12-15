@@ -448,6 +448,7 @@ public class BrowserSettings implements OnSharedPreferenceChangeListener,
     public void clearHistory() {
         ContentResolver resolver = mContext.getContentResolver();
         Browser.clearHistory(resolver);
+        com.android.browser.cloud.CloudSyncManager.getInstance(mContext).clearCloudHistoryAsync();
         Browser.clearSearches(resolver);
     }
 
