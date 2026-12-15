@@ -44,6 +44,7 @@ public final class CloudSyncManager {
     private static final String KEY_PENDING_CLEAR_HISTORY_UID = "pending_clear_history_uid";
     private static final String KEY_PENDING_DELETE_HISTORY_UID = "pending_delete_history_uid";
     private static final String KEY_PENDING_DELETE_HISTORY_URLS = "pending_delete_history_urls";
+    private static final String KEY_LAST_LOCAL_HISTORY_PUSH_AT = "last_local_history_push_at";
     private static final String KEY_LAST_PULL_AT = "last_pull_at";
     private static final String HISTORY_CLEAR_ALL_SENTINEL = "__clear_all__";
 
@@ -273,6 +274,7 @@ public final class CloudSyncManager {
                 .remove(KEY_PENDING_CLEAR_HISTORY_UID)
                 .remove(KEY_PENDING_DELETE_HISTORY_UID)
                 .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                .remove(KEY_LAST_LOCAL_HISTORY_PUSH_AT)
                 .apply();
     }
 
@@ -552,7 +554,9 @@ public final class CloudSyncManager {
                         && (forcePushAll || mStatePrefs.getBoolean(KEY_DIRTY_PASSWORDS, false));
 
                 if (pushBookmarks || pushHistory || pushSettings || pushPasswords || forcePushAll) {
-                    JSONObject payload = buildPushPayload(pushBookmarks, pushHistory, pushSettings, pushPasswords);
+                    long localHistoryPushStart = System.currentTimeMillis();
+                    JSONObject payload = buildPushPayload(
+                            pushBookmarks, pushHistory, pushSettings, pushPasswords, forcePushAll);
                     SupabaseAuthClient.HttpResult pushResp = SupabaseAuthClient.requestJson(
                             "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
                             token, payload.toString(), false);
@@ -562,7 +566,10 @@ public final class CloudSyncManager {
                     // Clear dirty flags for pushed categories
                     SharedPreferences.Editor clearEd = mStatePrefs.edit();
                     if (pushBookmarks) clearEd.putBoolean(KEY_DIRTY_BOOKMARKS, false);
-                    if (pushHistory) clearEd.putBoolean(KEY_DIRTY_HISTORY, false);
+                    if (pushHistory) {
+                        clearEd.putBoolean(KEY_DIRTY_HISTORY, false);
+                        clearEd.putLong(KEY_LAST_LOCAL_HISTORY_PUSH_AT, localHistoryPushStart);
+                    }
                     if (pushSettings) clearEd.putBoolean(KEY_DIRTY_SETTINGS, false);
                     if (pushPasswords) clearEd.putBoolean(KEY_DIRTY_PASSWORDS, false);
                     clearEd.apply();
@@ -584,7 +591,8 @@ public final class CloudSyncManager {
     }
 
     private JSONObject buildPushPayload(boolean includeBookmarks,
-            boolean includeHistory, boolean includeSettings, boolean includePasswords) throws Exception {
+            boolean includeHistory, boolean includeSettings, boolean includePasswords,
+            boolean forcePushAll) throws Exception {
         JSONObject root = new JSONObject();
 
         // Device heartbeat
@@ -598,7 +606,7 @@ public final class CloudSyncManager {
             if (bms.length() > 0) root.put("bookmarks", bms);
         }
         if (includeHistory) {
-            JSONArray hist = collectLocalHistory();
+            JSONArray hist = collectLocalHistory(forcePushAll);
             if (hist.length() > 0) root.put("history", hist);
         }
         if (includeSettings) {
@@ -648,9 +656,18 @@ public final class CloudSyncManager {
         return arr;
     }
 
-    private JSONArray collectLocalHistory() throws Exception {
+    private JSONArray collectLocalHistory(boolean forcePushAll) throws Exception {
         JSONArray arr = new JSONArray();
-        long since = mAuth.getStore().getLastSyncedAt();
+        // Use the device's own local clock (never Cloudflare's serverTime) to avoid clock-skew drops.
+        // On manual "Sync now" (forcePushAll), push up to the 100 most recent visits unconditionally.
+        long lastLocalPush = mStatePrefs.getLong(KEY_LAST_LOCAL_HISTORY_PUSH_AT, 0L);
+        String selection = null;
+        String[] selectionArgs = null;
+        if (!forcePushAll && lastLocalPush > 0L) {
+            long cutoff = Math.max(0L, lastLocalPush - 60_000L);
+            selection = BrowserContract.History.DATE_LAST_VISITED + " > ?";
+            selectionArgs = new String[] { String.valueOf(cutoff) };
+        }
         ContentResolver cr = mContext.getContentResolver();
         Cursor c = cr.query(
                 BrowserContract.History.CONTENT_URI,
@@ -660,8 +677,8 @@ public final class CloudSyncManager {
                         BrowserContract.History.VISITS,
                         BrowserContract.History.DATE_LAST_VISITED
                 },
-                BrowserContract.History.DATE_LAST_VISITED + " > ?",
-                new String[] { String.valueOf(since) },
+                selection,
+                selectionArgs,
                 BrowserContract.History.DATE_LAST_VISITED + " DESC");
         if (c != null) {
             try {
@@ -808,6 +825,9 @@ public final class CloudSyncManager {
                                 cr.insert(BrowserContract.History.CONTENT_URI, cv);
                             }
                         }
+                    }
+                    if (hist.length() > 0) {
+                        cr.notifyChange(BrowserContract.Combined.CONTENT_URI, null);
                     }
                 }
             }

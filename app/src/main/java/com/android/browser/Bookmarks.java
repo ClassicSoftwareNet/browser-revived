@@ -208,9 +208,25 @@ public class Bookmarks {
                 // The Images update will insert if it doesn't exist
                 ContentValues values = new ContentValues();
                 values.put(Images.FAVICON, os.toByteArray());
-                updateImages(cr, originalUrl, values);
+                // Only write favicon to originalUrl if it belongs to the same host as url;
+                // never overwrite e.g. google.com's icon when clicking a redirect to x.com.
+                if (sameHost(originalUrl, url)) {
+                    updateImages(cr, originalUrl, values);
+                }
                 updateImages(cr, url, values);
                 return null;
+            }
+
+            private boolean sameHost(String u1, String u2) {
+                if (TextUtils.isEmpty(u1) || TextUtils.isEmpty(u2)) return false;
+                try {
+                    String h1 = Uri.parse(u1).getHost();
+                    String h2 = Uri.parse(u2).getHost();
+                    if (h1 == null || h2 == null) return false;
+                    return h1.equalsIgnoreCase(h2);
+                } catch (Throwable ignored) {
+                    return false;
+                }
             }
 
             private void updateImages(final ContentResolver cr,

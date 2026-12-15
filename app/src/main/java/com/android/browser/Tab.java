@@ -990,11 +990,26 @@ class Tab implements PictureListener {
             mCurrentState.mFavicon = icon;
             mWebViewController.onFavicon(Tab.this, view, icon);
             if (!isPrivateBrowsingEnabled() && !mCurrentState.mIncognito
-                    && view != null && icon != null) {
+                    && view != null && icon != null
+                    && (!mInPageLoad || mPageLoadProgress >= 80)) {
                 String currentUrl = view.getUrl();
-                if (currentUrl != null && currentUrl.equals(mCurrentState.mUrl)) {
+                String origUrl = view.getOriginalUrl();
+                if (currentUrl != null && currentUrl.equals(mCurrentState.mUrl)
+                        && isSameHostOrEmpty(origUrl, currentUrl)) {
                     StartPageHelper.onFaviconReceived(mContext, currentUrl, icon);
                 }
+            }
+        }
+
+        private boolean isSameHostOrEmpty(String origUrl, String currentUrl) {
+            if (TextUtils.isEmpty(origUrl)) return true;
+            try {
+                String h1 = Uri.parse(origUrl).getHost();
+                String h2 = Uri.parse(currentUrl).getHost();
+                if (h1 == null || h2 == null) return true;
+                return h1.equalsIgnoreCase(h2);
+            } catch (Throwable ignored) {
+                return false;
             }
         }
 
