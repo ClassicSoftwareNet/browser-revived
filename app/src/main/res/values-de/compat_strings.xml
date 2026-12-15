@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_on_page_label">Auf Seite suchen</string>
+    <string name="menu_downloads">Downloads</string>
+    <string name="menu_reader_mode">Lesemodus</string>
+    <string name="menu_exit_reader_mode">Lesemodus beenden</string>
+    <string name="pref_https_only">Nur-HTTPS-Modus</string>
+    <string name="pref_https_only_summary">HTTP-Links automatisch auf HTTPS umstellen</string>
+    <string name="pref_user_agent_title">User-Agent</string>
+    <string name="pref_user_agent_custom_title">Benutzerdefinierter User-Agent</string>
+    <string-array name="pref_user_agent_choices">
+        <item>Standard (Modernes Mobilgerät)</item>
+        <item>Desktop (Chrome)</item>
+        <item>Firefox (Android)</item>
+        <item>Firefox (Desktop)</item>
+        <item>Safari (iPhone)</item>
+        <item>Safari (iPad)</item>
+        <item>Benutzerdefiniert…</item>
+    </string-array>
+    <string name="pref_adblock_category">Werbe- &amp; Tracker-Blocker</string>
+    <string name="pref_adblock_enabled">Werbung &amp; Tracker blockieren</string>
+    <string name="pref_adblock_enabled_summary">Bekannte Werbe- und Tracking-Domains blockieren</string>
+    <string name="pref_adblock_source">Blocklisten-Quelle</string>
+    <string name="pref_adblock_update">Blockliste aktualisieren / importieren</string>
+    <string name="pref_adblock_loaded_count">%1$d Domains geladen</string>
+    <string name="pref_adblock_downloading">Blockliste wird geladen…</string>
+    <string name="pref_adblock_failed">Blockliste konnte nicht geladen werden</string>
+    <string name="pref_adblock_custom_url_title">Blocklisten-URL</string>
+    <string-array name="pref_adblock_source_choices">
+        <item>AdGuard Mobile Ads (uBlock/Cosmetic, ~1 MB)</item>
+        <item>EasyList (uBlock/Cosmetic, ~3 MB)</item>
+        <item>Integriert kompakt (~165 Domains, ~3 KB, offline)</item>
+        <item>Peter Lowe Liste (~3.700 Domains, ~60 KB)</item>
+        <item>StevenBlack Unified (~100k+ Domains, ~4 MB)</item>
+        <item>Benutzerdefinierte URL…</item>
+        <item>Lokale Datei…</item>
+    </string-array>
+    <string name="menu_ads_blocked">Blockierte Werbung: %1$d</string>
+    <string name="pref_theme_title">Design</string>
+    <string-array name="pref_theme_choices">
+        <item>Dunkel (Standard)</item>
+        <item>Hell</item>
+        <item>Systemstandard</item>
+    </string-array>
+    <string name="pref_custom_search_engine">Benutzerdefiniert…</string>
+    <string name="pref_custom_search_dialog_title">Benutzerdefinierte Suchmaschine</string>
+    <string name="pref_custom_search_name_hint">Name (optional)</string>
+    <string name="pref_custom_search_suggest_hint">Vorschlags-URL (optional)</string>
+    <string name="pref_custom_color_title">Browserfarbe</string>
+    <string name="pref_custom_color_default">Standard (Design)</string>
+    <string name="pref_custom_color_preview">Browser Revived</string>
+    <string name="pref_custom_color_reset">Zurücksetzen</string>
+    <string name="pref_custom_color_invalid">Ungültige Farbe (#RRGGBB oder rgb(r,g,b))</string>
+    <string name="pref_pull_to_refresh">Zum Aktualisieren ziehen</string>
+    <string name="pref_pull_to_refresh_summary">Am oberen Seitenrand nach unten wischen, um neu zu laden</string>
+    <string name="pref_crash_reports_category">Absturzberichte</string>
+    <string name="pref_crash_reports_enabled">Absturzberichte senden</string>
+    <string name="pref_crash_reports_enabled_summary">Absturzprotokolle automatisch senden, um Fehler zu beheben (keine Browserdaten)</string>
+    <string name="crash_report_sending">Absturzbericht wird gesendet…</string>
+    <string name="crash_report_sent">Absturzbericht gesendet.</string>
+    <string name="crash_report_failed">Absturzbericht konnte nicht gesendet werden.</string>
+    <string name="start_page_search_hint">Suchen oder URL eingeben</string>
+    <string name="start_page_go">Los</string>
+    <string name="start_page_shortcuts">Verknüpfungen</string>
+    <string name="start_page_add">Hinzufügen</string>
+    <string name="start_page_edit">Bearbeiten</string>
+    <string name="start_page_done">Fertig</string>
+    <string name="start_page_reset">Zurücksetzen</string>
+    <string name="start_page_add_shortcut">Verknüpfung hinzufügen</string>
+    <string name="start_page_shortcut_name_hint">Name der Verknüpfung</string>
+    <string name="start_page_most_visited">Meistbesucht</string>
+    <string name="start_page_adblock_active">Werbeblocker aktiv (%1$d Domains)</string>
+    <string name="menu_adblock_pause_site">Werbeblocker auf dieser Website pausieren</string>
+    <string name="menu_adblock_resume_site">Werbeblocker auf dieser Website fortsetzen</string>
+    <string name="toast_adblock_paused_site">Werbeblocker pausiert auf %1$s</string>
+    <string name="toast_adblock_resumed_site">Werbeblocker fortgesetzt auf %1$s</string>
+    <string name="menu_share_qr">Als QR-Code teilen</string>
+    <string name="qr_copy_url">URL kopieren</string>
+    <string name="qr_url_copied">URL kopiert</string>
+    <string name="qr_code_too_long">URL ist zu lang für einen QR-Code</string>
+
+    <!-- Cloud Account, Sync & Offline Bookmark Backup -->
+    <string name="pref_account_sync_title">Konto &amp; Synchronisierung</string>
+    <string name="cloud_not_configured_notice">Cloud backend is not configured yet. Offline bookmark backup still works.</string>
+    <string name="cloud_sign_in">Anmelden</string>
+    <string name="cloud_create_account">Konto erstellen</string>
+    <string name="cloud_display_name_hint">Display name (1-30 letters, _ - .)</string>
+    <string name="cloud_birth_date_label">Geburtsdatum (TT / MM / JJJJ)</string>
+    <string name="cloud_email_hint">Email address</string>
+    <string name="cloud_password_hint">Password (min 8 characters)</string>
+    <string name="cloud_age_gate_blocked">You are not eligible to create an account.</string>
+    <string name="cloud_display_name_invalid">Display name must be 1-30 characters using letters, spaces, _, -, or .</string>
+    <string name="cloud_forgot_password">Forgot password?</string>
+    <string name="cloud_enter_valid_email">Please enter a valid email address.</string>
+    <string name="cloud_reset_sent">Password reset instructions sent if the account exists.</string>
+    <string name="cloud_edit_profile">Edit name</string>
+    <string name="cloud_change_avatar">Change profile picture</string>
+    <string name="cloud_sync_section">Cloud-Synchronisierung</string>
+    <string name="cloud_sync_bookmarks">Lesezeichen synchronisieren</string>
+    <string name="cloud_sync_history">Verlauf synchronisieren</string>
+    <string name="cloud_sync_settings">Einstellungen synchronisieren</string>
+    <string name="cloud_sync_passwords_coming_soon">Verschlüsselte Passwörter synchronisieren (bald)</string>
+    <string name="cloud_last_synced">Last synced: %1$s</string>
+    <string name="cloud_never_synced">Not synced yet</string>
+    <string name="cloud_sync_now">Jetzt synchronisieren</string>
+    <string name="cloud_sync_done">Sync completed</string>
+    <string name="cloud_sign_out">Abmelden</string>
+    <string name="cloud_delete_account">Konto löschen</string>
+    <string name="cloud_delete_account_confirm">This permanently deletes your account, profile picture, and all synced cloud data. Local data on this device will stay.</string>
+    <string name="cloud_account_deleted">Account deleted</string>
+    <string name="cloud_local_backup_section">Lokale Lesezeichen-Sicherung</string>
+    <string name="bookmarks_export_html">Lesezeichen exportieren (HTML)</string>
+    <string name="bookmarks_export_json">Lesezeichen exportieren (JSON)</string>
+    <string name="bookmarks_import">Lesezeichen importieren (HTML / JSON)</string>
+    <string name="bookmarks_exported_count">Exported %1$d bookmarks</string>
+    <string name="bookmarks_imported_count">Imported %1$d bookmarks</string>
+    <string name="cloud_profile_updated">Profile updated</string>
+    <string name="cloud_avatar_upload_photo">Upload photo (compressed to 256x256)</string>
+    <string name="cloud_avatar_preset_initials">Initials (default)</string>
+    <string name="cloud_signed_in_ok">Signed in</string>
+    <string name="cloud_invalid_credentials">Please enter a valid email and password (min 8 characters).</string>
+    <string name="cloud_generic_error">Something went wrong. Please try again.</string>
+    <string name="cloud_sign_out_confirm">Möchten Sie sich wirklich abmelden? Ihre lokalen Daten bleiben auf diesem Gerät.</string>
+    <string name="cloud_avatar_remove">Profilbild entfernen</string>
+    <string name="cloud_progress_signing_in">Anmeldung…</string>
+    <string name="cloud_progress_creating_account">Konto wird erstellt…</string>
+    <string name="cloud_progress_syncing">Synchronisierung…</string>
+    <string name="cloud_progress_saving">Speichern…</string>
+    <string name="cloud_progress_signing_out">Abmeldung…</string>
+    <string name="cloud_progress_deleting">Konto wird gelöscht…</string>
+    <string name="cloud_progress_sending">Senden…</string>
+
+    <!-- Encrypted Password Vault -->
+    <string name="cloud_sync_passwords">Verschlüsselte Passwörter synchronisieren</string>
+    <string name="vault_section_title">Verschlüsselter Passwort-Tresor</string>
+    <string name="vault_manage_passwords">Gespeicherte Passwörter</string>
+    <string name="vault_saved_count">%1$d saved passwords</string>
+    <string name="vault_locked_summary">Vault locked — tap to unlock with your master passphrase</string>
+    <string name="vault_not_setup_summary">Tap to set a master passphrase</string>
+    <string name="vault_autofill_title">Fill password for %1$s</string>
+    <string name="vault_save_prompt_title">Passwort speichern?</string>
+    <string name="vault_save_prompt_message">Save encrypted password for %1$s on %2$s?</string>
+    <string name="vault_save_prompt_message_no_user">Save encrypted password for %1$s?</string>
+    <string name="vault_save_button">Speichern</string>
+    <string name="vault_saved_toast">Password saved (AES-256-GCM encrypted)</string>
+    <string name="vault_master_passphrase_hint">Master passphrase or PIN (min 4 chars)</string>
+    <string name="vault_create_master_title">Create vault passphrase</string>
+    <string name="vault_create_master_message">This passphrase encrypts your passwords on this device before syncing. Remember it if you sign in on another device.</string>
+    <string name="vault_unlock_title">Unlock password vault</string>
+    <string name="vault_unlock_message">Enter your master passphrase to decrypt your saved passwords.</string>
+    <string name="vault_passphrase_too_short">Passphrase must be at least 4 characters.</string>
+    <string name="vault_wrong_passphrase">Incorrect master passphrase.</string>
+    <string name="vault_empty_list">No saved passwords yet.</string>
+    <string name="vault_copy_username">Benutzername kopieren</string>
+    <string name="vault_copy_password">Passwort kopieren</string>
+    <string name="vault_delete_entry">Passwort löschen</string>
+    <string name="vault_copied_toast">Copied to clipboard</string>
+    <string name="vault_deleted_toast">Password deleted</string>
+    <string name="vault_add_password">Passwort hinzufügen</string>
+    <string name="vault_ready_auto_summary">Ready (encrypted automatically — no master key required)</string>
+    <string name="vault_set_custom_master">Custom master passphrase</string>
+    <string name="vault_custom_master_enabled_summary">Enabled (extra passphrase required on new devices)</string>
+    <string name="vault_custom_master_optional_summary">Optional — add a separate passphrase for extra security</string>
+    <string name="vault_custom_master_saved">Custom master passphrase set</string>
+    <string name="vault_recovery_key_title">Vault recovery key</string>
+    <string name="vault_recovery_key_summary">Save this key in case you ever forget your password</string>
+    <string name="vault_recovery_key_dialog_msg">Keep this recovery key somewhere safe. If you ever forget your password or master passphrase, enter this key to unlock your vault:\n\n%1$s</string>
+    <string name="vault_copy_recovery_key">Copy recovery key</string>
+    <string name="vault_unlock_or_recovery_hint">Master passphrase or Recovery key (BR-...)</string>
+    <string name="vault_unlock_or_recovery_message">Enter your master passphrase or your BR-XXXX recovery key to unlock your saved passwords.</string>
+    <string name="pref_adblock_stats">Blockierte Werbung &amp; Tracker</string>
+    <string name="pref_adblock_stats_summary">Heute: %1$d · Diese Woche: %2$d</string>
+    <string name="pref_adblock_stats_empty">Noch keine Werbung oder Tracker blockiert.</string>
+    <string name="pref_adblock_stats_clear">Statistik löschen</string>
+
+    <!-- First-Run Setup Wizard -->
+    <string name="setup_back">Zurück</string>
+    <string name="setup_next">Weiter</string>
+    <string name="setup_skip">Später</string>
+    <string name="setup_finish">Fertig</string>
+    <string name="setup_welcome_title">Willkommen</string>
+    <string name="setup_welcome_desc">The classic Android KitKat browser, rebuilt for modern Android — fast, lightweight, and faithful to the original.</string>
+    <string name="setup_feature_adblock">Built-in uBlock-style ad &amp; tracker blocker</string>
+    <string name="setup_feature_sync">Optional cloud sync &amp; encrypted password vault</string>
+    <string name="setup_feature_themes">Dark, Light, and custom browser colors</string>
+    <string name="setup_account_title">Konto &amp; Synchronisierung</string>
+    <string name="setup_account_desc">Sign in or create an account to sync your bookmarks, history, settings, and encrypted passwords across devices.</string>
+    <string name="setup_account_later_note">You can skip this and sign in anytime from Settings or the profile icon.</string>
+    <string name="setup_theme_title">Design anpassen</string>
+    <string name="setup_done_title">Einrichtung abgeschlossen</string>
+    <string name="setup_done_desc">You\'re all set! Browser Revived is ready to browse.</string>
+    <string name="setup_crash_reports_checkbox">Absturzberichte senden, um Fehler zu beheben</string>
+    <string name="pref_search_suggestions_title">Suchvorschläge</string>
+    <string name="pref_search_suggestions_summary">Online-Suchvorschläge in der Adressleiste abrufen</string>
+    <string name="pref_load_bg_tabs_title">Hintergrund-Tabs beim Start laden</string>
+    <string name="pref_load_bg_tabs_summary">Inaktive Tabs beim Start laden (Nie spart Datenvolumen)</string>
+
+    <string name="menu_translate_page">Seite \u00fcbersetzen</string>
+    <string name="translate_page_title">Seite \u00fcbersetzen (offline)</string>
+    <string name="translate_from_label">Von</string>
+    <string name="translate_to_label">Nach</string>
+    <string name="translate_action">\u00dcbersetzen</string>
+    <string name="translate_show_original">Original anzeigen</string>
+    <string name="translate_manage_languages">Sprachen verwalten</string>
+    <string name="translate_same_language">Quell- und Zielsprache sind identisch.</string>
+    <string name="translate_status_ready_offline">Offline-Sprachpakete bereit.</string>
+    <string name="translate_status_will_download">Einmaliger Offline-Download erforderlich (~%1$d MB).</string>
+    <string name="translate_downloading_model">Offline-Sprachpaket wird heruntergeladen\u2026</string>
+    <string name="translate_download_failed">Download fehlgeschlagen. Verbindung pr\u00fcfen.</string>
+    <string name="translate_in_progress">Seite wird \u00fcbersetzt\u2026</string>
+    <string name="translate_done">Seite \u00fcbersetzt.</string>
+    <string name="translate_restored">Originalseite wiederhergestellt.</string>
+    <string name="translate_nothing_to_translate">Kein \u00fcbersetzbarer Text auf dieser Seite gefunden.</string>
+    <string name="translate_no_models_downloaded">Noch keine Offline-Sprachpakete heruntergeladen.</string>
+    <string name="translate_tap_to_delete">zum L\u00f6schen tippen</string>
+    <string name="translate_delete_model_title">Sprachpaket l\u00f6schen</string>
+    <string name="translate_delete_model_confirm">Offline-Sprachpaket f\u00fcr %1$s entfernen?</string>
+    <string name="translate_delete_action">L\u00f6schen</string>
+    <string name="translate_model_deleted">Sprachpaket gel\u00f6scht.</string>
+    <string name="pref_translate_languages_title">Offline-\u00dcbersetzungssprachen</string>
+    <string name="pref_translate_languages_summary">Heruntergeladene ML Kit-Sprachpakete anzeigen oder l\u00f6schen</string>
+
+    <string name="translate_downloading_step">Offline-Paket wird geladen (%1$d/%2$d): %3$s\u2026</string>
+    <string name="translate_downloading_step_mb">Laden (%1$d/%2$d): %3$s (%4$s / %5$s MB)</string>
+
+    <string name="pref_passwords_tab_title">Passw\u00f6rter</string>
+    <string name="vault_add_password_summary">Website-Zugangsdaten manuell speichern</string>
+    <string name="pref_privacy_view_cookies">Cookies anzeigen &amp; bearbeiten</string>
+    <string name="pref_privacy_view_cookies_summary">Website-Cookies pr\u00fcfen, \u00e4ndern, hinzuf\u00fcgen oder l\u00f6schen</string>
+    <string name="cookies_manager_title">Cookies</string>
+    <string name="cookies_inspect_domain">Domain pr\u00fcfen\u2026</string>
+    <string name="cookies_none_found">Noch keine Cookies gefunden.</string>
+    <string name="cookies_site_item">%1$s (%2$d)</string>
+    <string name="cookies_invalid_domain">G\u00fcltige Domain oder URL eingeben.</string>
+    <string name="cookies_add_action">Cookie hinzuf\u00fcgen</string>
+    <string name="cookies_back_action">Zur\u00fcck</string>
+    <string name="cookies_site_empty">Keine Cookies f\u00fcr diese Website gesetzt.</string>
+    <string name="cookies_clear_site">Website leeren</string>
+    <string name="cookies_clear_site_confirm">Alle Cookies f\u00fcr %1$s l\u00f6schen?</string>
+    <string name="cookies_delete_action">L\u00f6schen</string>
+    <string name="cookies_cleared_toast">Website-Cookies gel\u00f6scht.</string>
+    <string name="cookies_name_label">Name</string>
+    <string name="cookies_value_label">Wert</string>
+    <string name="cookies_edit_title">Cookie bearbeiten</string>
+    <string name="cookies_save_action">Speichern</string>
+    <string name="cookies_name_required">Cookie-Name ist erforderlich.</string>
+    <string name="cookies_saved_toast">Cookie gespeichert.</string>
+    <string name="cookies_deleted_toast">Cookie gel\u00f6scht.</string>
+
+    <string name="web_perm_title">Website-Berechtigung</string>
+    <string name="web_perm_message_cam">%1$s m\u00f6chte auf Ihre Kamera zugreifen.</string>
+    <string name="web_perm_message_mic">%1$s m\u00f6chte auf Ihr Mikrofon zugreifen.</string>
+    <string name="web_perm_message_both">%1$s m\u00f6chte auf Kamera und Mikrofon zugreifen.</string>
+    <string name="web_perm_allow">Zulassen</string>
+    <string name="web_perm_deny">Ablehnen</string>
+
+    <string name="pref_about_category">\u00dcber</string>
+    <string name="pref_about_title">\u00dcber Browser Revived</string>
+    <string name="pref_about_version_summary">Version %1$s</string>
+    <string name="pref_privacy_policy_title">Datenschutzerkl\u00e4rung</string>
+    <string name="pref_privacy_policy_summary">Wie Ihre Daten gespeichert, verschl\u00fcsselt und gel\u00f6scht werden</string>
+    <string name="about_dialog_message">Version %1$s\n\nEine schnelle, moderne Neuauflage des klassischen Android KitKat AOSP Browsers.\n\nOpen-Source-Hinweise:\n\u2022 Android Open Source Project (Apache 2.0)\n\u2022 Google ML Kit On-Device Translation\n\u2022 Optionale Synchronisierung \u00fcber Supabase &amp; Cloudflare Workers</string>
+    <string name="privacy_policy_body">Browser Revived speichert Daten standardm\u00e4\u00dfig nur lokal. Optionale Konten sind ab 13 Jahren verf\u00fcgbar. Passw\u00f6rter werden vor dem Sync auf dem Ger\u00e4t mit AES-256-GCM verschl\u00fcsselt. \u00dcbersetzungen laufen offline per Google ML Kit. Konten und Cloud-Daten k\u00f6nnen jederzeit unter Einstellungen &gt; Konto &amp; Synchronisierung dauerhaft gel\u00f6scht werden.</string>
+
+    <string name="setup_privacy_desc">Browser Revived ist standardm\u00e4\u00dfig privat. Bevor Sie fortfahren, k\u00f6nnen Sie unsere Datenschutzerkl\u00e4rung lesen.</string>
+    <string name="setup_privacy_read_link">Tippen, um die Datenschutzerkl\u00e4rung zu lesen</string>
+    <string name="setup_privacy_continue_note">Wenn Sie fortfahren, nehmen Sie die Datenschutzerkl\u00e4rung von Browser Revived zur Kenntnis. Sie k\u00f6nnen sie jederzeit in den Einstellungen aufrufen.</string>
+    <string name="privacy_policy_open_online">Online \u00f6ffnen</string>
+
+    <string name="pref_about_credits_title">Open-Source-Hinweise &amp; Lizenzen</string>
+    <string name="pref_about_credits_summary">Verwendete Bibliotheken, Filterlisten und Dienste</string>
+    <string name="about_credits_body">Browser Revived nutzt folgende Open-Source-Projekte, Filterlisten und Dienste:\n\n\u2022 Android Open Source Project (AOSP Browser 4.4.4) \u2014 Apache 2.0\n\u2022 AndroidX (webkit, viewpager, legacy-support-v13, core) \u2014 Apache 2.0\n\u2022 Google Guava \u2014 Apache 2.0\n\u2022 Google ML Kit (Translate &amp; Language ID)\n\u2022 AdGuard Mobile Filter (GPLv3), EasyList (GPLv3 / CC BY-SA 3.0), Peter Lowe, StevenBlack Hosts (MIT)\n\u2022 Supabase &amp; Cloudflare Workers / D1</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ListPreference
+        android:key="search_suggestions_when"
+        android:defaultValue="ALWAYS"
+        android:title="@string/pref_search_suggestions_title"
+        android:summary="@string/pref_search_suggestions_summary"
+        android:entries="@array/pref_data_preload_choices"
+        android:entryValues="@array/pref_data_preload_values"
+        android:dialogTitle="@string/pref_search_suggestions_title" />
+
+    <ListPreference
+        android:key="load_bg_tabs_when"
+        android:defaultValue="NEVER"
+        android:title="@string/pref_load_bg_tabs_title"
+        android:summary="@string/pref_load_bg_tabs_summary"
+        android:entries="@array/pref_data_preload_choices"
+        android:entryValues="@array/pref_data_preload_values"
+        android:dialogTitle="@string/pref_load_bg_tabs_title" />
+
+    <CheckBoxPreference
+        android:key="load_images"
+        android:defaultValue="true"
+        android:title="@string/pref_content_load_images"
+        android:summary="@string/pref_content_load_images_summary" />
+
+</PreferenceScreen>

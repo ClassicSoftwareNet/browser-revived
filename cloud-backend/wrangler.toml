@@ -1,0 +1,21 @@
+name = "browser-revived-sync"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+# Ping Supabase /auth/v1/health every 3 days to prevent 7-day free-tier pause
+crons = ["0 0 */3 * *"]
+
+[vars]
+# Replace with your Supabase project URL and public anon key:
+SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
+SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"
+
+# Add SUPABASE_SERVICE_ROLE_KEY via:
+#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# (or Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets -> Secret)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "browser-revived-sync"
+database_id = "YOUR_D1_DATABASE_ID"
