@@ -157,11 +157,6 @@
             android:exported="false" />
 
         <activity
-            android:name="com.android.browser.cloud.AccountSyncActivity"
-            android:label="@string/pref_account_sync_title"
-            android:exported="false" />
-
-        <activity
             android:name="com.android.browser.SetupWizardActivity"
             android:label="@string/app_revived_name"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale"

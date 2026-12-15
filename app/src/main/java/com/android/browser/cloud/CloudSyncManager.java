@@ -41,8 +41,11 @@ public final class CloudSyncManager {
     private static final String KEY_DIRTY_HISTORY = "dirty_history";
     private static final String KEY_DIRTY_SETTINGS = "dirty_settings";
     private static final String KEY_DIRTY_PASSWORDS = "dirty_passwords";
-    private static final String KEY_PENDING_CLEAR_HISTORY = "pending_clear_history";
+    private static final String KEY_PENDING_CLEAR_HISTORY_UID = "pending_clear_history_uid";
+    private static final String KEY_PENDING_DELETE_HISTORY_UID = "pending_delete_history_uid";
+    private static final String KEY_PENDING_DELETE_HISTORY_URLS = "pending_delete_history_urls";
     private static final String KEY_LAST_PULL_AT = "last_pull_at";
+    private static final String HISTORY_CLEAR_ALL_SENTINEL = "__clear_all__";
 
     public static final String PREF_SYNC_BOOKMARKS = "cloud_sync_bookmarks";
     public static final String PREF_SYNC_HISTORY = "cloud_sync_history";
@@ -258,16 +261,39 @@ public final class CloudSyncManager {
     }
 
     /**
+     * Clears all dirty flags and account-scoped pending deletions (called on sign-out / account delete).
+     */
+    public synchronized void clearPendingSyncState() {
+        mMainHandler.removeCallbacks(mFlushRunnable);
+        mStatePrefs.edit()
+                .remove(KEY_DIRTY_BOOKMARKS)
+                .remove(KEY_DIRTY_HISTORY)
+                .remove(KEY_DIRTY_SETTINGS)
+                .remove(KEY_DIRTY_PASSWORDS)
+                .remove(KEY_PENDING_CLEAR_HISTORY_UID)
+                .remove(KEY_PENDING_DELETE_HISTORY_UID)
+                .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                .apply();
+    }
+
+    /**
      * Erases all synced browsing history from Cloudflare D1 when the user clears local history.
-     * Persists a pending flag if offline so the wipe executes before the next sync pull.
+     * Scopes the pending retry flag strictly to the active userId so it can never cross accounts.
      */
     public void clearCloudHistoryAsync() {
         if (!mAuth.getStore().isSignedIn() || !CloudConfig.isSyncWorkerConfigured()) return;
-        mStatePrefs.edit()
-                .putBoolean(KEY_PENDING_CLEAR_HISTORY, true)
-                .putBoolean(KEY_DIRTY_HISTORY, false)
-                .apply();
+        final String uid = mAuth.getStore().getUserId();
+        if (uid == null || uid.isEmpty()) return;
+        synchronized (this) {
+            mStatePrefs.edit()
+                    .putString(KEY_PENDING_CLEAR_HISTORY_UID, uid)
+                    .putBoolean(KEY_DIRTY_HISTORY, false)
+                    .remove(KEY_PENDING_DELETE_HISTORY_UID)
+                    .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                    .apply();
+        }
         BackgroundHandler.execute(() -> {
+            if (!uid.equals(mAuth.getStore().getUserId())) return;
             String token = mAuth.getValidAccessToken();
             if (token == null) return;
             try {
@@ -277,7 +303,11 @@ public final class CloudSyncManager {
                         "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
                         token, payload.toString(), false);
                 if (resp.code >= 200 && resp.code < 300) {
-                    mStatePrefs.edit().putBoolean(KEY_PENDING_CLEAR_HISTORY, false).apply();
+                    synchronized (CloudSyncManager.this) {
+                        if (uid.equals(mStatePrefs.getString(KEY_PENDING_CLEAR_HISTORY_UID, null))) {
+                            mStatePrefs.edit().remove(KEY_PENDING_CLEAR_HISTORY_UID).apply();
+                        }
+                    }
                 }
             } catch (Exception e) {
                 Log.w(TAG, "clearCloudHistoryAsync deferred (will retry on next sync)", e);
@@ -286,27 +316,62 @@ public final class CloudSyncManager {
     }
 
     /**
-     * Removes a single history URL from Cloudflare D1 when deleted locally.
+     * Queues a single history URL for cloud deletion (account-scoped with automatic retry on next sync).
      */
     public void deleteCloudHistoryUrlAsync(final String url) {
-        if (url == null || url.isEmpty()) return;
+        if (url == null || url.isEmpty() || !isSyncableUrl(url)) return;
         if (!mAuth.getStore().isSignedIn() || !CloudConfig.isSyncWorkerConfigured()) return;
+        final String uid = mAuth.getStore().getUserId();
+        if (uid == null || uid.isEmpty()) return;
+        synchronized (this) {
+            String prevUid = mStatePrefs.getString(KEY_PENDING_DELETE_HISTORY_UID, null);
+            Set<String> pending = new HashSet<>();
+            if (uid.equals(prevUid)) {
+                Set<String> existing = mStatePrefs.getStringSet(KEY_PENDING_DELETE_HISTORY_URLS, null);
+                if (existing != null) pending.addAll(existing);
+            }
+            if (pending.size() < 200) {
+                pending.add(truncate(url, 2048));
+            }
+            mStatePrefs.edit()
+                    .putString(KEY_PENDING_DELETE_HISTORY_UID, uid)
+                    .putStringSet(KEY_PENDING_DELETE_HISTORY_URLS, pending)
+                    .apply();
+        }
         BackgroundHandler.execute(() -> {
+            if (!uid.equals(mAuth.getStore().getUserId())) return;
             String token = mAuth.getValidAccessToken();
             if (token == null) return;
             try {
                 JSONObject item = new JSONObject();
-                item.put("url", url);
+                item.put("url", truncate(url, 2048));
                 item.put("deleted", 1);
                 JSONArray arr = new JSONArray();
                 arr.put(item);
                 JSONObject payload = new JSONObject();
                 payload.put("history", arr);
-                SupabaseAuthClient.requestJson(
+                SupabaseAuthClient.HttpResult resp = SupabaseAuthClient.requestJson(
                         "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
                         token, payload.toString(), false);
+                if (resp.code >= 200 && resp.code < 300) {
+                    synchronized (CloudSyncManager.this) {
+                        if (uid.equals(mStatePrefs.getString(KEY_PENDING_DELETE_HISTORY_UID, null))) {
+                            Set<String> existing = mStatePrefs.getStringSet(KEY_PENDING_DELETE_HISTORY_URLS, null);
+                            Set<String> updated = existing != null ? new HashSet<>(existing) : new HashSet<>();
+                            updated.remove(truncate(url, 2048));
+                            SharedPreferences.Editor ed = mStatePrefs.edit();
+                            if (updated.isEmpty()) {
+                                ed.remove(KEY_PENDING_DELETE_HISTORY_UID)
+                                  .remove(KEY_PENDING_DELETE_HISTORY_URLS);
+                            } else {
+                                ed.putStringSet(KEY_PENDING_DELETE_HISTORY_URLS, updated);
+                            }
+                            ed.apply();
+                        }
+                    }
+                }
             } catch (Exception e) {
-                Log.w(TAG, "deleteCloudHistoryUrlAsync failed", e);
+                Log.w(TAG, "deleteCloudHistoryUrlAsync deferred (will retry on next sync)", e);
             }
         });
     }
@@ -384,18 +449,74 @@ public final class CloudSyncManager {
         }
 
         try {
-            // 0. If the user cleared local history while offline, wipe cloud history FIRST
-            //    so old server rows cannot resurrect locally during the pull step.
-            if (mStatePrefs.getBoolean(KEY_PENDING_CLEAR_HISTORY, false)) {
-                JSONObject clearPayload = new JSONObject();
-                clearPayload.put("clearHistory", true);
-                SupabaseAuthClient.HttpResult clearResp = SupabaseAuthClient.requestJson(
-                        "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
-                        token, clearPayload.toString(), false);
-                if (clearResp.code >= 200 && clearResp.code < 300) {
-                    mStatePrefs.edit().putBoolean(KEY_PENDING_CLEAR_HISTORY, false).apply();
+            final String currentUid = mAuth.getStore().getUserId();
+
+            // 0a. Flush pending full history clear ONLY if it belongs to the currently signed-in account
+            String pendingClearUid = mStatePrefs.getString(KEY_PENDING_CLEAR_HISTORY_UID, null);
+            if (pendingClearUid != null) {
+                if (pendingClearUid.equals(currentUid)) {
+                    JSONObject clearPayload = new JSONObject();
+                    clearPayload.put("clearHistory", true);
+                    SupabaseAuthClient.HttpResult clearResp = SupabaseAuthClient.requestJson(
+                            "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
+                            token, clearPayload.toString(), false);
+                    if (clearResp.code >= 200 && clearResp.code < 300) {
+                        mStatePrefs.edit().remove(KEY_PENDING_CLEAR_HISTORY_UID).apply();
+                    } else {
+                        return new SyncResult(false, "Cloud history clear failed (HTTP " + clearResp.code + ")");
+                    }
                 } else {
-                    return new SyncResult(false, "Cloud history clear failed (HTTP " + clearResp.code + ")");
+                    // Belonged to a different account — discard safely
+                    mStatePrefs.edit().remove(KEY_PENDING_CLEAR_HISTORY_UID).apply();
+                }
+            }
+
+            // 0b. Flush pending single-URL history deletions ONLY for the currently signed-in account
+            String pendingDelUid = mStatePrefs.getString(KEY_PENDING_DELETE_HISTORY_UID, null);
+            if (pendingDelUid != null) {
+                if (pendingDelUid.equals(currentUid)) {
+                    Set<String> pendingUrls = mStatePrefs.getStringSet(KEY_PENDING_DELETE_HISTORY_URLS, null);
+                    if (pendingUrls != null && !pendingUrls.isEmpty()) {
+                        JSONArray delArr = new JSONArray();
+                        for (String u : pendingUrls) {
+                            if (delArr.length() >= 100) break;
+                            JSONObject item = new JSONObject();
+                            item.put("url", u);
+                            item.put("deleted", 1);
+                            delArr.put(item);
+                        }
+                        JSONObject delPayload = new JSONObject();
+                        delPayload.put("history", delArr);
+                        SupabaseAuthClient.HttpResult delResp = SupabaseAuthClient.requestJson(
+                                "POST", CloudConfig.SYNC_WORKER_URL + "/sync",
+                                token, delPayload.toString(), false);
+                        if (delResp.code >= 200 && delResp.code < 300) {
+                            Set<String> remaining = new HashSet<>(pendingUrls);
+                            for (int i = 0; i < delArr.length(); i++) {
+                                remaining.remove(delArr.getJSONObject(i).optString("url", ""));
+                            }
+                            SharedPreferences.Editor ed = mStatePrefs.edit();
+                            if (remaining.isEmpty()) {
+                                ed.remove(KEY_PENDING_DELETE_HISTORY_UID)
+                                  .remove(KEY_PENDING_DELETE_HISTORY_URLS);
+                            } else {
+                                ed.putStringSet(KEY_PENDING_DELETE_HISTORY_URLS, remaining);
+                            }
+                            ed.apply();
+                        } else {
+                            return new SyncResult(false, "History deletion sync failed (HTTP " + delResp.code + ")");
+                        }
+                    } else {
+                        mStatePrefs.edit()
+                                .remove(KEY_PENDING_DELETE_HISTORY_UID)
+                                .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                                .apply();
+                    }
+                } else {
+                    mStatePrefs.edit()
+                            .remove(KEY_PENDING_DELETE_HISTORY_UID)
+                            .remove(KEY_PENDING_DELETE_HISTORY_URLS)
+                            .apply();
                 }
             }
 
@@ -652,10 +773,22 @@ public final class CloudSyncManager {
             if (isSyncHistoryEnabled()) {
                 JSONArray hist = delta.optJSONArray("history");
                 if (hist != null) {
+                    // Apply any remote full-history clear sentinel FIRST so older local rows are wiped
+                    for (int i = 0; i < hist.length(); i++) {
+                        JSONObject h = hist.optJSONObject(i);
+                        if (h != null && HISTORY_CLEAR_ALL_SENTINEL.equals(h.optString("url", ""))
+                                && h.optInt("deleted", 0) != 0) {
+                            long clearTs = h.optLong("updated_at", System.currentTimeMillis());
+                            cr.delete(BrowserContract.History.CONTENT_URI,
+                                    BrowserContract.History.DATE_LAST_VISITED + " <= ?",
+                                    new String[] { String.valueOf(clearTs) });
+                        }
+                    }
                     for (int i = 0; i < hist.length(); i++) {
                         JSONObject h = hist.optJSONObject(i);
                         if (h == null) continue;
                         String url = h.optString("url", "");
+                        if (HISTORY_CLEAR_ALL_SENTINEL.equals(url)) continue;
                         if (!isSyncableUrl(url)) continue;
                         if (h.optInt("deleted", 0) != 0) {
                             cr.delete(BrowserContract.History.CONTENT_URI,

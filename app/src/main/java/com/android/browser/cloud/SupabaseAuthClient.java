@@ -223,6 +223,7 @@ public final class SupabaseAuthClient {
             }
         } catch (Exception ignored) {
         } finally {
+            CloudSyncManager.getInstance(mContext).clearPendingSyncState();
             mStore.clearSession(!clearLocalPasswords);
             AvatarManager.clearLocalCache(mContext);
             if (clearLocalPasswords) {
@@ -246,6 +247,7 @@ public final class SupabaseAuthClient {
                     CloudConfig.SYNC_WORKER_URL + "/account",
                     token, null, false);
             if (resp.code >= 200 && resp.code < 300) {
+                CloudSyncManager.getInstance(mContext).clearPendingSyncState();
                 mStore.clearSession(!clearLocalPasswords);
                 AvatarManager.clearLocalCache(mContext);
                 if (clearLocalPasswords) {

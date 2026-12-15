@@ -253,10 +253,17 @@ export default {
         );
       }
 
-      // Full history wipe: completely remove all history rows from D1 for this user
+      // Full history wipe: remove all real history rows and write a single sentinel
+      // tombstone so other signed-in devices also clear their local history on next pull.
       if (body.clearHistory === true) {
         stmts.push(
           env.DB.prepare("DELETE FROM history WHERE user_id = ?").bind(userId)
+        );
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO history (user_id, url, title, visit_count, deleted, updated_at)
+             VALUES (?, '__clear_all__', '', 0, 1, ?)`
+          ).bind(userId, now)
         );
       }
 
@@ -267,9 +274,17 @@ export default {
           if (!isSyncableUrl(hUrl)) continue;
           const deleted = h.deleted ? 1 : 0;
           if (deleted) {
+            // Store tombstone with cleared title/visits so other devices delete it on next pull
             stmts.push(
-              env.DB.prepare("DELETE FROM history WHERE user_id = ? AND url = ?")
-                .bind(userId, hUrl)
+              env.DB.prepare(
+                `INSERT INTO history (user_id, url, title, visit_count, deleted, updated_at)
+                 VALUES (?, ?, '', 0, 1, ?)
+                 ON CONFLICT(user_id, url) DO UPDATE SET
+                   title = '',
+                   visit_count = 0,
+                   deleted = 1,
+                   updated_at = excluded.updated_at`
+              ).bind(userId, hUrl, now)
             );
             continue;
           }

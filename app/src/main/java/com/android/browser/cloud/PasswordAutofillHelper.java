@@ -239,9 +239,14 @@ public final class PasswordAutofillHelper {
                     labels[i] = (u != null && !u.isEmpty()) ? u : origin;
                 }
 
+                final String expectedOrigin = origin;
                 new AlertDialog.Builder(act)
                         .setTitle(act.getString(R.string.vault_autofill_title, origin.replace("https://", "")))
-                        .setItems(labels, (d, which) -> fillCredentialsInWebView(wv, creds.get(which)))
+                        .setItems(labels, (d, which) -> {
+                            String currentOrigin = PasswordVaultStore.normalizeOrigin(wv.getUrl());
+                            if (!expectedOrigin.equals(currentOrigin)) return;
+                            fillCredentialsInWebView(wv, expectedOrigin, creds.get(which));
+                        })
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
             });
@@ -411,11 +416,13 @@ public final class PasswordAutofillHelper {
                 .show();
     }
 
-    private static void fillCredentialsInWebView(WebView wv, PasswordVaultStore.Credential cred) {
+    private static void fillCredentialsInWebView(WebView wv, String expectedOrigin, PasswordVaultStore.Credential cred) {
+        String quotedOrigin = JSONObject.quote(expectedOrigin != null ? expectedOrigin : "");
         String quotedUser = JSONObject.quote(cred.username != null ? cred.username : "");
         String quotedPass = JSONObject.quote(cred.password != null ? cred.password : "");
-        String js = "(function(u,p){"
+        String js = "(function(expectedOrigin,u,p){"
                 + "try{"
+                + "if(window.location.origin!==expectedOrigin)return;"
                 + "var pw=document.activeElement;"
                 + "var activeEl=document.activeElement;"
                 + "if(!pw||pw.tagName!=='INPUT'||(pw.type||'').toLowerCase()!=='password'){"
@@ -444,7 +451,7 @@ public final class PasswordAutofillHelper {
                 + "if(uEl&&u)setVal(uEl,u);"
                 + "setVal(pw,p);"
                 + "}catch(err){}"
-                + "})(" + quotedUser + "," + quotedPass + ");";
+                + "})(" + quotedOrigin + "," + quotedUser + "," + quotedPass + ");";
         wv.evaluateJavascript(js, null);
     }
 }
