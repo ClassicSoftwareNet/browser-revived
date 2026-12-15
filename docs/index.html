@@ -186,7 +186,7 @@
 
   <main>
     <div class="summary-banner">
-      <strong>Private by default.</strong> Browser Revived works completely offline without an account. Cloud sync and crash reporting are strictly optional, and saved passwords are end-to-end encrypted on your device.
+      <strong>Private by default.</strong> Browser Revived works completely offline without an account. Cloud sync and crash reporting are optional, and saved passwords are encrypted on your device before syncing (with an optional Custom Master Passphrase for true zero-knowledge E2EE).
     </div>
 
     <h2>1. Local Browsing Data</h2>
@@ -222,17 +222,23 @@
       <div class="holo-item">
         <div class="holo-item-title">Synced browser data (Cloudflare D1)</div>
         <div class="holo-item-desc">
-          You control exactly what syncs using per-category toggles: bookmarks, deduplicated history, browser settings, and/or encrypted passwords.
+          When you sign in, sync is <strong>enabled by default</strong> for bookmarks, deduplicated history, browser settings, and encrypted passwords, and you can toggle any category off anytime in <strong>Settings &rarr; Account &amp; sync</strong>. Bookmarks, history, and settings are stored <strong>in plaintext</strong> in Cloudflare D1; only saved passwords are encrypted on-device before upload.
         </div>
       </div>
     </div>
 
-    <h2>3. End-to-End Encrypted Passwords</h2>
+    <h2>3. Encrypted Passwords</h2>
     <div class="holo-list">
       <div class="holo-item">
-        <div class="holo-item-title">Zero-knowledge encryption <span class="tag">AES-256-GCM</span></div>
+        <div class="holo-item-title">Default mode <span class="tag">AES-256-GCM</span></div>
         <div class="holo-item-desc">
-          Saved website passwords are encrypted on your device using AES-256-GCM before syncing to the cloud. Neither Browser Revived nor its backend servers can read your plaintext passwords.
+          Saved website passwords are encrypted on your device with AES-256-GCM before upload, and the vault key is wrapped with a key derived from your account password (PBKDF2-HMAC-SHA256, 150,000 iterations) for automatic cross-device unlock. Because your account password is sent to Supabase Auth at sign-in, default mode is <strong>not</strong> strictly zero-knowledge.
+        </div>
+      </div>
+      <div class="holo-item">
+        <div class="holo-item-title">Custom Master Passphrase <span class="tag">Zero-Knowledge E2EE</span></div>
+        <div class="holo-item-desc">
+          Enable an optional <strong>Custom Master Passphrase</strong> in <strong>Settings &rarr; Passwords</strong> for true zero-knowledge end-to-end encryption. Your custom passphrase never leaves your device, so neither Browser Revived nor its backend servers can decrypt your synced vault.
         </div>
       </div>
     </div>

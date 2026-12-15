@@ -12,8 +12,8 @@ A fast, lightweight, modern revival of the classic **Android 4.4.4 KitKat AOSP B
   - Native **Cookie Viewer & Editor** (including `HttpOnly` cookies)
   - On-demand Camera, Microphone, and Location site permissions
   - Zero custom `JavascriptInterface` bridges exposed to websites; `X-Requested-With` stripped
-- **Dedicated Password Manager:** End-to-end encrypted (**AES-256-GCM**) password vault with autofill, optional custom master passphrase, and recovery key.
-- **Optional Cloud Account & Sync (13+):** Sync bookmarks, history, settings, encrypted passwords, and a custom profile picture across devices using Supabase + Cloudflare Workers/D1 (or export/import bookmarks offline in HTML/JSON).
+- **Dedicated Password Manager:** Client-side **AES-256-GCM** encrypted password vault with autofill and recovery key. By default, the vault key is wrapped with your account password for automatic cross-device unlock; enable an optional **Custom Master Passphrase** in *Settings → Passwords* for true zero-knowledge end-to-end encryption (where the passphrase never leaves your device).
+- **Optional Cloud Account & Sync (13+):** When you sign in, sync for bookmarks, history, settings, and encrypted passwords is enabled by default and can be toggled off per category anytime. Bookmarks, history, and settings are stored in plaintext in Cloudflare D1; passwords are encrypted on-device before upload. You can also export/import bookmarks offline in HTML/JSON without an account.
 - **Modern Browsing Essentials:** Reader Mode, Custom User-Agent picker, Drag-to-reorder tabs, Pull-to-Refresh with game/canvas guard, QR code URL sharing, Ultra-Clean offline Start Page (`browser:home`), HTML test page (`browser:demo`), and bandwidth controls for search suggestions and background tab loading.
 
 ## Privacy Policy
@@ -39,8 +39,14 @@ https://classicsoftwarenet.github.io/browser-revived-privacy/
    ./gradlew :app:assembleRelease
    ```
 
-## Self-Hosting Cloud Sync
-The `cloud-backend/` folder contains the complete Supabase SQL setup (`supabase_setup.sql`), Cloudflare D1 schema (`d1_schema.sql`), and Cloudflare Worker (`worker-dashboard.js` / `worker.js`). Update `app/src/main/java/com/android/browser/cloud/CloudConfig.java` with your own endpoints to self-host.
+## Self-Hosting Cloud Sync & Crash Reporting
+The `cloud-backend/` folder contains the complete backend source code for transparency and self-hosting:
+- `supabase_setup.sql` — 13+ sign-up Auth Hook and `avatars` Storage bucket RLS rules
+- `d1_schema.sql` — Cloudflare D1 SQL schema
+- `worker-dashboard.js` / `worker.js` — Cloudflare Sync Worker (JWT JWKS verification + rate limiting)
+- `crashlog-worker.js` — Cloudflare Crash-Log Worker (rate-limited, forwards opt-in sanitized stack traces to Discord and stores nothing)
+
+Update `app/src/main/java/com/android/browser/cloud/CloudConfig.java` with your own endpoints to self-host.
 
 ## License & Credits
 Licensed under the **Apache License, Version 2.0** (see [LICENSE](LICENSE)).

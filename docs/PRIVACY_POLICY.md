@@ -12,10 +12,12 @@ By default, all browsing data—including your bookmarks, browsing history, cook
 Creating an account is completely optional and available only to users **13 years of age or older**. If you choose to create an account, we store:
 - **Account info (Supabase Auth):** Email address, chosen display name (nickname), and birth date (used solely to verify 13+ eligibility).
 - **Profile picture (Supabase Storage, optional):** If you upload a profile picture, it is resized on your device (256×256 px) and stored until you remove it or delete your account.
-- **Synced browser data (Cloudflare D1, optional per category):** Only the categories you enable—bookmarks, deduplicated history, browser settings, and/or encrypted passwords.
+- **Synced browser data (Cloudflare D1):** When you sign in, sync is **enabled by default** for bookmarks, deduplicated history, browser settings, and encrypted passwords, and you can turn off any individual category at any time in **Settings → Account & sync**. Bookmarks, history, and settings are stored **in plaintext** in Cloudflare D1; only saved passwords are encrypted on-device before upload.
 
-## 3. End-to-End Encrypted Passwords
-Saved website passwords are encrypted **on your device** using AES-256-GCM before being synced. Neither Browser Revived nor its backend servers ever receive your plaintext website passwords.
+## 3. Encrypted Passwords
+Saved website passwords are encrypted **on your device** using AES-256-GCM before being synced:
+- **Default mode (convenience):** The vault key is wrapped using a key derived from your account password (PBKDF2-HMAC-SHA256, 150,000 iterations) so your passwords unlock automatically when you sign in on another device. Because your account password is sent to Supabase Auth at sign-in, this default mode is **not** strictly zero-knowledge.
+- **Custom Master Passphrase mode (true zero-knowledge E2EE):** You can set an optional **Custom Master Passphrase** in **Settings → Passwords**. That passphrase never leaves your device, ensuring neither Browser Revived nor its backend servers can decrypt your synced vault.
 
 ## 4. Offline Page Translation
 Page translation uses **Google ML Kit Translate** on-device. Webpage text is translated locally on your phone or tablet and is never sent to our servers. When you choose a new language for the first time, the offline language pack (~30 MB) is downloaded directly from Google. You can view or delete downloaded language packs anytime in **Settings → General → Offline translation languages**.
